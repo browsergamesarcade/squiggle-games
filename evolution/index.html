@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Doodle Evolution Game v17.0</title>
+<title>Squiggle Evolution Game v18.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
@@ -110,7 +110,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   #startOv .card{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-items:center;max-width:760px;text-align:center}
   #startOv .card > *{grid-column:1}
   #startOv #startArt{display:none}
-  #startOv .card > .lb{grid-column:2;grid-row:1 / span 6;margin-top:0}
+  #startOv .card > .lb{grid-column:2;grid-row:1 / span 7;margin-top:0}
   .card .lbc canvas{width:76px;height:50px}
   .initials input{width:44px;height:50px;font-size:32px}
   .entering #deadArt,.entering #deadMsg,.entering > p,.entering canvas.topart{display:none}
@@ -154,6 +154,13 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .diff{font-family:inherit;font-size:20px;font-weight:700;background:#fff;color:var(--ink);border:2.5px solid var(--ink);
   border-radius:225px 15px 255px 15px/15px 255px 15px 225px;padding:3px 12px 1px;cursor:pointer;flex:1;max-width:96px}
 .diff.on{background:var(--ink);color:#fff}
+/* Controls choice (v18.0): joystick on the left or right, or the old hold & drag */
+.sides{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:8px;font-size:18px;font-weight:700}
+.sides .diff{font-size:17px;max-width:none;flex:0 0 auto;white-space:nowrap;padding:2px 8px 0}
+.sides span{white-space:nowrap}
+@media (max-width:480px){ .sides span{flex-basis:100%} }
+@media (max-width:360px){ .sides .diff{font-size:15px;padding:2px 5px 0} }
+.sides.hidden{display:none}
 @media (max-height:480px){
   .diffs{margin-top:5px}.diff{font-size:18px}
   .card{padding:10px 20px 12px;max-width:520px}
@@ -161,16 +168,17 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   .card canvas{width:120px;height:90px}
   .card p{font-size:18px}.btn{margin-top:6px;font-size:22px}.hint{margin-top:5px}
   .startbtns{flex-direction:row;justify-content:center;align-items:center;gap:12px}
+  .sides{margin-top:5px}
 }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="safe"></div>
-<div id="brand" class="hidden"><div class="t">Doodle Evolution Game</div><div class="v">v17.0</div></div>
+<div id="brand" class="hidden"><div class="t">Squiggle Evolution Game</div><div class="v">v18.2</div></div>
 
 <div class="overlay" id="startOv"><div class="card">
-  <h1>Doodle Evolution Game</h1><div class="ver">v17.0</div>
+  <h1>Squiggle Evolution Game</h1><div class="ver">v18.2</div>
   <canvas id="startArt" width="320" height="240"></canvas>
   <p>You're a teeny tiny cell!<br>Eat creatures your size or smaller.<br>Avoid the grumpy ones.</p>
   <div class="diffs" id="diffs">
@@ -178,6 +186,8 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
     <button class="diff" data-d="normal">Normal</button>
     <button class="diff" data-d="hard">Hard</button>
   </div>
+  <div class="sides" id="sides"><span>swim with:</span>
+    <button class="diff" data-c="left">joystick ←</button><button class="diff" data-c="right">joystick →</button><button class="diff" data-c="drag">drag</button></div>
   <div class="lb" id="lb">
     <div class="lbh" id="lbHead"></div>
     <div class="lbrow" id="lbRow"></div>
@@ -217,7 +227,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   <p>Beat the <b>top 3</b> (or your own best) and pop in your 3 letters. Your creature shows on the leaderboard, with a crown if you made it to the Top of the Pond!</p>
   <h3>Controls</h3>
   <div class="ctrls">
-    <div class="ctrl"><b>Phone</b><p>Hold &amp; drag anywhere. You swim towards your finger, and the further you drag, the faster you go. Tap a card to pick a mutation.</p></div>
+    <div class="ctrl"><b>Phone</b><p>Push the <b>joystick</b> in the bottom corner to swim. Push it further to go faster! You can move the joystick to the other side, or swap to <b>drag</b> (hold &amp; drag anywhere to swim towards your finger), on the main menu. Tap a card to pick a mutation.</p></div>
     <div class="ctrl"><b>Desktop</b><p>Hold the mouse to swim towards it, or use <b>WASD</b> / <b>arrow keys</b>. Press the <b>number keys</b> to pick a mutation card, and <b>Enter</b> or <b>Space</b> for the big button.</p></div>
   </div>
   <p>The <b>restart</b> button (bottom left) asks "sure?" first, so tap it twice.</p>
@@ -275,7 +285,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <script>
 (() => {
 'use strict';
-const VERSION = '17.0';
+const VERSION = '18.2';
 const TAU = Math.PI * 2;
 const FONT = "'Gaegu','Comic Sans MS',cursive";
 const INK = '#111';
@@ -984,6 +994,10 @@ function bar(g, x, y, w, h, frac, rng) {
 let player, creatures, particles, toasts, nextId, state = 'start', eaten = 0, shake = 0, time = 0;
 const cam = { x:0, y:0, s:1 };
 const pointer = { active:false, id:null, x:0, y:0 };
+// Touch controls (v18.0): a joystick by default, on the left or right, or the old hold & drag. Saved on this device.
+let ctrlMode = 'right';                            // v18.1: joystick on the right by default
+try { const c = localStorage.getItem('evo_ctrl2'); if (c === 'left' || c === 'right' || c === 'drag') ctrlMode = c; } catch (_) {}
+const stick = { id:null, ox:0, oy:0, mx:0, my:0 };
 const keys = new Set();
 
 function baseScale() { return clamp(Math.min(W, H) / 380, 0.8, 2.6); }
@@ -1172,6 +1186,10 @@ function updatePlayer(dt) {
   if (keys.has('L')) dx -= 1; if (keys.has('R')) dx += 1;
   if (keys.has('U')) dy -= 1; if (keys.has('D')) dy += 1;
   if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; mag = 1; }
+  else if (stick.id !== null) {                    // joystick: push further to swim faster
+    const l = Math.hypot(stick.mx, stick.my);
+    if (l > 0) { dx = stick.mx / l; dy = stick.my / l; mag = Math.min(1, l); }
+  }
   else if (pointer.active) {
     const sx = W / 2 + (p.x - cam.x) * cam.s, sy = H / 2 + (p.y - cam.y) * cam.s;
     const px = pointer.x - sx, py = pointer.y - sy, l = Math.hypot(px, py);
@@ -1368,6 +1386,14 @@ function drawHUD() {
     say(String(n), 0, side ? 48 : small ? 58 : 80, 0);
     g.restore();
   }
+  if (useStick() && state === 'play') {            // the joystick (same look as the Space game's)
+    const r = padR(), hx = stickHome(), hy = padY(), on = stick.id !== null, ox = on ? stick.ox : hx, oy = on ? stick.oy : hy;
+    g.globalAlpha = 1; g.setLineDash([7, 7]); g.lineWidth = 2.5; g.strokeStyle = on ? INK : '#9a9a9a';
+    g.beginPath(); g.arc(ox, oy, r, 0, TAU); g.fillStyle = 'rgba(255,255,255,.8)'; g.fill(); g.stroke(); g.setLineDash([]);
+    const kx = ox + (on ? stick.mx : 0) * r * 0.6, ky = oy + (on ? stick.my : 0) * r * 0.6;
+    g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(kx, ky, r * 0.42, 0, TAU); g.fillStyle = '#ececec'; g.fill(); g.stroke();
+    g.lineWidth = 1.6; g.beginPath(); g.arc(kx - r * 0.1, ky - r * 0.12, r * 0.14, Math.PI * 1.1, Math.PI * 1.6); g.stroke();
+  }
   g.restore();
 }
 
@@ -1529,7 +1555,7 @@ function availMuts() {
   return out;
 }
 function openMutation() {
-  state = 'mutate'; pointer.active = false; keys.clear();
+  state = 'mutate'; pointer.active = false; stick.id = null; keys.clear();
   const opts = availMuts().sort((a, b) => evoRank(a) - evoRank(b));   // every mutation you can take; upgrades only once you have what they grow from
   const box = $('mutChoices');
   $('mutPrompt').textContent = opts.length > 1 ? 'Time to evolve! Pick a mutation or upgrade' + (opts.length > 4 ? ' (scroll for more):' : ':') : 'Time for your last evolution!';
@@ -1550,7 +1576,7 @@ function pickMutation(k) {
 }
 function lockScore() {
   player.locked = true; saveBest();
-  state = 'paused'; pointer.active = false; keys.clear();
+  state = 'paused'; pointer.active = false; stick.id = null; keys.clear();
   $('topScore').textContent = 'Final score: ' + player.score.toLocaleString();
   $('topBest').textContent = player.newBest ? 'New high score!' : `Best on ${diffKey}: ${bestNow.toLocaleString()}`;
   $('topBonus').textContent = player.bonus > 0 ? `including a +${player.bonus.toLocaleString()} speed bonus` : '';
@@ -1560,12 +1586,12 @@ function lockScore() {
 }
 function toMainMenu() {
   if (state === 'play' || state === 'mutate' || state === 'paused') saveBest();
-  state = 'start'; pointer.active = false; keys.clear();
+  state = 'start'; pointer.active = false; stick.id = null; keys.clear();
   show('mutOv', false); show('deadOv', false); show('topOv', false); show('brand', false); show('restartBtn', false);
   closeEntry(); resetGame(); refreshBoard(diffKey, true); showBestLine(); show('startOv', true);
 }
 function die() {
-  state = 'dead'; pointer.active = false; keys.clear();
+  state = 'dead'; pointer.active = false; stick.id = null; keys.clear();
   puff(player.x, player.y, player.r);
   $('deadMsg').textContent = `You reached level ${player.level} and gobbled ${eaten} creature${eaten === 1 ? '' : 's'}.`;
   saveBest();
@@ -1758,16 +1784,49 @@ function setDiff(k) {
 }
 document.querySelectorAll('#diffs .diff').forEach(b => b.onclick = () => setDiff(b.dataset.d));
 setDiff(diffKey);
-$('ctrlHint').textContent = touch ? 'Hold & drag anywhere to swim' : 'Hold the mouse to swim towards it, or use WASD / arrow keys';
+function setCtrl(c, save = true) {
+  ctrlMode = c; if (save) try { localStorage.setItem('evo_ctrl2', c); } catch (_) {}
+  document.querySelectorAll('#sides .diff').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+  $('ctrlHint').textContent = !touch ? 'Hold the mouse to swim towards it, or use WASD / arrow keys'
+    : c === 'drag' ? 'Hold & drag anywhere to swim' : 'Push the joystick to swim';
+}
+document.querySelectorAll('#sides .diff').forEach(b => b.onclick = () => setCtrl(b.dataset.c));
+setCtrl(ctrlMode, false);
+if (!touch) $('sides').classList.add('hidden');
 
 // ---------- Input ----------
+// Joystick (touch, v18.0): touch near the pad and it works from there; touch anywhere else and it pops up under your thumb.
+const useStick = () => touch && ctrlMode !== 'drag';
+const padR = () => clamp(Math.min(H * 0.11, W * 0.14), 36, 56);
+const padY = () => H - SAFE.b - padR() - 52;                  // sits above the restart button and the title
+const stickHome = () => ctrlMode === 'right' ? W - SAFE.r - 26 - padR() : SAFE.l + 26 + padR();
+function stickMove(x, y) {
+  const r = padR(); let dx = (x - stick.ox) / r, dy = (y - stick.oy) / r; const l = Math.hypot(dx, dy);
+  if (l > 1) { dx /= l; dy /= l; }
+  const dz = 0.12, m = Math.hypot(dx, dy); if (m < dz) { dx = dy = 0; } else { const k = (m - dz) / (1 - dz) / m; dx *= k; dy *= k; }
+  stick.mx = dx; stick.my = dy;
+}
 cv.addEventListener('pointerdown', e => {
+  if (useStick() && e.pointerType !== 'mouse') {
+    if (state !== 'play' || stick.id !== null) return;
+    stick.id = e.pointerId; const hx = stickHome(), hy = padY();
+    if (Math.hypot(e.clientX - hx, e.clientY - hy) < padR() * 1.8) { stick.ox = hx; stick.oy = hy; } else { stick.ox = e.clientX; stick.oy = e.clientY; }
+    stickMove(e.clientX, e.clientY);
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault(); return;
+  }
   if (pointer.active && e.pointerId !== pointer.id) return;
   pointer.active = true; pointer.id = e.pointerId; pointer.x = e.clientX; pointer.y = e.clientY;
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
-cv.addEventListener('pointermove', e => { if (e.pointerId === pointer.id || !pointer.active) { pointer.x = e.clientX; pointer.y = e.clientY; } });
-const endPtr = e => { if (e.pointerId === pointer.id) { pointer.active = false; pointer.id = null; } };
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId === stick.id) { stickMove(e.clientX, e.clientY); return; }
+  if (e.pointerId === pointer.id || !pointer.active) { pointer.x = e.clientX; pointer.y = e.clientY; }
+});
+const endPtr = e => {
+  if (e.pointerId === stick.id) { stick.id = null; stick.mx = stick.my = 0; }
+  if (e.pointerId === pointer.id) { pointer.active = false; pointer.id = null; }
+};
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const KEYMAP = { ArrowLeft:'L', KeyA:'L', ArrowRight:'R', KeyD:'R', ArrowUp:'U', KeyW:'U', ArrowDown:'D', KeyS:'D' };
@@ -1782,7 +1841,7 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keyup', e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
-window.addEventListener('blur', () => { keys.clear(); pointer.active = false; });
+window.addEventListener('blur', () => { keys.clear(); pointer.active = false; stick.id = null; });
 
 // ---------- Loop ----------
 resetGame();
