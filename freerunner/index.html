@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Squiggle Freerunner Game v7.2</title>
+<title>Squiggle Freerunner Game v7.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
@@ -179,10 +179,10 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <body>
 <canvas id="game"></canvas>
 <div id="safe"></div>
-<div id="brand" class="hidden"><div class="t">Squiggle Freerunner Game</div><div class="v">v7.2</div></div>
+<div id="brand" class="hidden"><div class="t">Squiggle Freerunner Game</div><div class="v">v7.4</div></div>
 
 <div class="overlay" id="startOv"><div class="card">
-  <h1>Squiggle Freerunner Game</h1><div class="ver">v7.2</div>
+  <h1>Squiggle Freerunner Game</h1><div class="ver">v7.4</div>
   <canvas id="startArt" width="400" height="220"></canvas>
   <p>Run, run, run across the rooftops!<br>Leap the gaps and hop the AC units.<br>How far can you go?</p>
   <div class="diffs" id="diffs">
@@ -288,7 +288,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <script>
 (() => {
 'use strict';
-const VERSION = '7.2';
+const VERSION = '7.4';
 const TAU = Math.PI * 2, D = Math.PI / 180;
 const FONT = "'Gaegu','Comic Sans MS',cursive";
 const INK = '#111';
@@ -331,10 +331,10 @@ function resize() {
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 150));
 resize();
-// world scale: show at least ~480 units of height and ~680 units of width (portrait phones see further ahead)
+// world scale: show at least ~560 units of height and ~790 units of width (portrait phones see further ahead). v7.3: zoomed out ~15% in landscape (Kev); portrait keeps 680 wide, he'd be too small
 let glassesK = 1;                                     // Glasses of Awesomeness: the whole view zooms out a little
 const GLASSES_ZOOM = 0.84;
-const baseScale = () => Math.max(0.25, Math.min(H / 480, W / 680) * glassesK);   // never zero, even if the page starts with no size (e.g. a preview panel)
+const baseScale = () => Math.max(0.25, Math.min(H / 560, W / (W < H ? 680 : 790)) * glassesK);   // never zero, even if the page starts with no size (e.g. a preview panel)
 const scale = () => baseScale() * (cam && cam.z ? cam.z : 1);         // the camera zooms out a little for big drops
 const groundLine = () => H * (W < H ? 0.66 : 0.72);   // where the ground you're on sits on screen
 
@@ -1085,6 +1085,7 @@ function update(dt) {
   else if (!R.ground && R.y < cam.gy - (H - groundLine()) / s - 110) die('hole');
   toasts.forEach(t => t.life -= dt); toasts = toasts.filter(t => t.life > 0);
   pops.forEach(p => p.t += dt); pops = pops.filter(p => p.t < 1.5);
+  puffs.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - Math.min(1, dt * 3); }); puffs = puffs.filter(p => p.life > 0);   // v7.4: dust now moves and fades during the run (it used to freeze on the roof)
   // a Skill Card: once he's running steadily on the card's empty roof, with lots of clear roof still ahead
   if (state === 'play' && R.rest) {
     const room = R.rest.x1 - R.x, onIt = R.x >= R.rest.x0 + 30 && Math.abs(R.y - R.rest.h) < 1;
@@ -1261,7 +1262,17 @@ function updateDying(dt) {
   puffs.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; });
   puffs = puffs.filter(p => p.life > 0);
 }
-function puff(x, y, n) { for (let i = 0; i < n; i++) puffs.push({ x, y:y + 4, vx:(Math.random() - 0.3) * 120, vy:20 + Math.random() * 60, r:4 + Math.random() * 5, life:0.4 + Math.random() * 0.3, max:0.7 }); }
+// Dust (v7.4): little cloud puffs that sit on the roof and billow out both ways, plus a couple of dust streaks along
+// the ground. They drift along with him a bit, so nothing looks left behind.
+function puff(x, y, n) {
+  const carry = (cam ? cam.v : 250) * 0.5;
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1, sp = 30 + Math.random() * 70;
+    puffs.push({ x: x + side * (2 + Math.random() * 10) + 6, y, vx: carry + side * sp, vy: 8 + Math.random() * 18, r: 10 + Math.random() * 5 + n * 0.6,
+      life: 0.5 + Math.random() * 0.15, max: 0.65, seed: Math.random() * 9 });
+  }
+  for (const side of [-1, 1]) puffs.push({ x: x + side * 10, y: y + 2, vx: carry + side * (150 + n * 15), vy: 0, dash: side, r: 0, life: 0.28, max: 0.28 });
+}
 function toast(text) { toasts.push({ text, life:2, max:2 }); }
 
 // ---------- Score & best ----------
@@ -1485,9 +1496,22 @@ function render() {
     g.restore();
   });
   // dust puffs
-  g.lineWidth = Math.max(1.5, 2.2 * s);
-  puffs.forEach(p => { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.beginPath(); g.arc(SX(p.x), SY(p.y), p.r * s * (1.6 - p.life / p.max), 0, TAU); g.stroke(); });
-  g.globalAlpha = 1;
+  g.save(); g.strokeStyle = '#666'; g.lineWidth = Math.max(1.6, 2.6 * s);
+  puffs.forEach(p => {
+    const k = 1 - p.life / p.max; g.globalAlpha = clamp(p.life / p.max * 1.4, 0, 1); g.beginPath();
+    if (p.dash) {                                       // a streak of dust skidding out along the roof
+      const x = SX(p.x), y = SY(p.y), l = (8 + 22 * k) * s;
+      g.moveTo(x, y); g.lineTo(x + p.dash * l, y - 2 * s * k);
+    } else {                                            // a little cloud: three bumps, open at the bottom
+      const r = p.r * s * (0.55 + 0.75 * Math.sqrt(k)), cx = SX(p.x), by = SY(p.y);
+      const j = (hash(p.seed) - 0.5) * 0.3;
+      g.arc(cx - r * 0.85, by - r * 0.42, r * 0.5, Math.PI * (0.95 + j), Math.PI * 1.85);
+      g.arc(cx, by - r * 0.62, r * 0.66, Math.PI * 1.1, Math.PI * 1.9);
+      g.arc(cx + r * 0.85, by - r * 0.42, r * 0.5, Math.PI * 1.15, Math.PI * (2.05 - j));
+    }
+    g.stroke();
+  });
+  g.restore();
   // runner
   const fig = figureFor(R), { B1, hipUp } = fig;
   let face = fig.face;
