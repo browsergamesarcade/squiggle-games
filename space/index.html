@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Squiggle Space Game v11.9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111;--paper:#fff;--grey:#9a9a9a;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);
+  font-family:'Gaegu','Comic Sans MS',cursive;overscroll-behavior:none;touch-action:none;}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+#safe{position:fixed;inset:0;pointer-events:none;visibility:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+#brand{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom));
+  text-align:center;pointer-events:none;line-height:1;}
+#brand .t{font-size:15px;font-weight:700;opacity:.5}
+#brand .v{font-size:11px;color:var(--grey);margin-top:1px}
+.overlay{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:flex-start;padding:16px;
+  background:rgba(255,255,255,.72);z-index:10;overflow:auto;}
+.overlay.hidden,#brand.hidden{display:none}
+.overlay > .card{margin:auto}
+@media (orientation:portrait) and (max-height:780px){
+  #startOv .card{padding:14px 18px 14px}
+  #startOv .card h1{font-size:38px}
+  #startOv #startArt{width:150px;height:96px}
+  #startOv .card p{font-size:18px;margin-top:2px}
+  #startOv .lb{margin-top:6px}
+  #startOv .btn{margin-top:6px}
+}
+@media (orientation:portrait) and (max-height:620px){
+  #startOv #startArt{display:none}
+  #startOv .card .lbc canvas{width:70px;height:46px}
+}
+.card{background:#fff;border:3px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;
+  padding:20px 24px 18px;max-width:360px;width:100%;text-align:center;box-shadow:4px 5px 0 var(--ink);}
+.card h1{font-size:44px;line-height:.9;font-weight:700}
+.card .ver{font-size:14px;color:var(--grey);margin-top:3px}
+.card h2{font-size:36px;font-weight:700;line-height:1}
+.card p{font-size:20px;line-height:1.1;margin-top:6px}
+.card canvas{display:block;margin:4px auto 0;width:160px;height:120px}
+.btn{font-family:inherit;font-size:25px;font-weight:700;background:#fff;color:var(--ink);border:3px solid var(--ink);
+  border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:5px 28px 3px;margin-top:12px;cursor:pointer;
+  box-shadow:3px 3px 0 var(--ink);}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.hint{font-size:17px;color:#666;margin-top:10px;line-height:1.1}
+.btn.small{font-size:19px;padding:3px 18px 1px;margin-top:8px;box-shadow:2px 2px 0 var(--ink)}
+.startbtns{display:flex;flex-direction:column;align-items:center}
+.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.btnrow .btn{margin-top:6px}
+.card.how{max-width:600px;text-align:left;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:16px 20px 16px}
+.how h2{text-align:center}
+.how canvas#howArt{width:300px;height:110px;margin:2px auto 0}
+.how h3{font-size:23px;line-height:1;margin-top:10px}
+.how p,.how li{font-size:18px;line-height:1.15}
+.how p{margin-top:3px}
+.how ul{margin:3px 0 0 20px}
+.how .ctrls{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.how .ctrl{flex:1 1 220px;border:2.5px dashed var(--ink);border-radius:16px;padding:6px 12px 8px}
+.how .ctrl b{font-size:21px}
+.how .center{text-align:center}
+/* Leaderboard */
+.lb{margin-top:10px}
+.lbh{font-size:19px;font-weight:700}
+.lbrow{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.lbc{flex:1;max-width:120px;min-width:0;border:2.5px dashed var(--ink);border-radius:14px;padding:2px 2px 4px;display:flex;flex-direction:column;align-items:center;line-height:1}
+.lbc i{font-style:normal;font-size:15px;color:#777}
+.lbc b{font-size:22px;letter-spacing:2px}
+.lbc span{font-size:16px;min-height:16px}
+.lbc.empty b,.lbc.empty span{color:#aaa}
+.card .lbc canvas{width:84px;height:56px;margin:0}
+.lbnote{font-size:15px;color:#888;margin-top:3px;min-height:0}
+.you{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;font-size:18px;line-height:1}
+.you b{font-size:22px;letter-spacing:2px}
+.you i{font-style:normal;color:#777;font-size:16px}
+.card .you canvas{width:60px;height:40px;margin:0}
+.lblink{font-family:inherit;font-size:17px;font-weight:700;background:none;border:none;color:var(--ink);text-decoration:underline wavy 1.5px;text-underline-offset:4px;cursor:pointer;margin-top:4px;padding:2px 6px}
+.lblink.hidden{display:none}
+.card.board{max-width:460px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
+.board .diffs{margin-top:6px}
+.t10{overflow-y:auto;margin-top:8px;padding:0 4px;flex:1;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.t10row{display:grid;grid-template-columns:44px 96px 1fr auto;align-items:center;gap:6px;padding:3px 4px;border-bottom:2px dashed #ccc;line-height:1}
+.t10row:last-child{border-bottom:none}
+.t10row i{font-style:normal;font-size:18px;color:#777;text-align:left}
+.t10row b{font-size:26px;letter-spacing:2px;text-align:left}
+.t10row span{font-size:20px}
+.card .t10row canvas{width:96px;height:56px;margin:0}
+.t10row.empty b,.t10row.empty span{color:#bbb}
+.t10row.me{background:#f2f2f2;border-radius:10px}
+#boardBack{align-self:center}
+@media (max-height:480px){ .card .t10row canvas{width:70px;height:42px} .t10row{grid-template-columns:40px 70px 1fr auto} .t10row b{font-size:22px} .card.board h2{font-size:28px} }
+.entry{margin-top:6px}
+.entry.hidden,.entry .hidden{display:none}
+.entrymsg{font-size:22px;font-weight:700}
+.initials{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.initials input{width:52px;height:60px;font-family:inherit;font-size:40px;font-weight:700;text-align:center;border:3px solid var(--ink);
+  border-radius:12px 18px 10px 16px/16px 10px 18px 12px;background:#fff;color:var(--ink);text-transform:uppercase;padding:0;outline:none}
+.initials input:focus{box-shadow:3px 3px 0 var(--ink)}
+.card canvas.entryart{width:140px;height:92px}
+#deadOv .card{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto}
+@media (max-height:480px){
+  #startOv .card{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-items:center;max-width:760px;text-align:center}
+  #startOv .card > *{grid-column:1}
+  #startOv #startArt{display:none}
+  #startOv .card > .lb{grid-column:2;grid-row:1 / span 7;margin-top:0}
+  .card .lbc canvas{width:76px;height:50px}
+  .initials input{width:44px;height:50px;font-size:32px}
+  .entering #deadArt,.entering #deadMsg,.entering > p{display:none}
+  .card.entering canvas.entryart{width:90px;height:59px;margin-top:0}
+  .entering .entrymsg{font-size:19px}
+}
+/* build cards (Evolution's mutation card style) */
+.mut{border:2.5px dashed var(--ink);border-radius:18px;padding:6px 10px 8px;margin-top:10px;
+  flex:1;background:#fff;color:var(--ink);font-family:inherit;cursor:pointer;min-width:0}
+.mut:active{transform:translate(1px,2px)}
+.mut b{font-size:28px;display:block;line-height:1}
+.mut b.long{font-size:22px;line-height:.95}
+.mut i{font-style:normal;font-size:13px;font-weight:700;display:inline-block;border:1.5px solid var(--ink);border-radius:8px;padding:0 6px;margin:2px 0 3px}
+.mut p{margin-top:2px;font-size:17px}
+.mut .lock{font-size:14px;color:#888;margin-top:3px;line-height:1}
+.mut canvas{display:block;margin:0 auto;width:100%;max-width:120px;height:auto;aspect-ratio:4/3}
+.muts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:4px;padding:2px 4px 6px;
+  max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.muts.two{grid-template-columns:repeat(2,1fr)} .muts.one{grid-template-columns:1fr;max-width:260px;margin-left:auto;margin-right:auto}
+.muts .mut{margin-top:0}
+.card.wide{max-width:760px}
+#cardOv.wait .mut{opacity:.45;cursor:default}
+.cardnote{font-size:15px;color:#888;margin-top:6px}
+@media (max-width:560px){ .muts{grid-template-columns:1fr 1fr} }
+@media (max-height:480px){
+  .card.wide{max-width:96vw;padding:8px 12px 10px} .card.wide h2{font-size:26px} .card.wide > p{font-size:16px;margin-top:2px}
+  .mut{padding:3px 6px 5px} .mut canvas{max-width:64px} .mut b{font-size:20px} .mut b.long{font-size:17px} .mut p{font-size:13px;line-height:1.05}
+  .muts{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px)}
+}
+.final{font-size:34px;font-weight:700;line-height:1;margin-top:6px}
+.best{font-size:18px;margin-top:6px}
+.newbest{font-size:24px;font-weight:700;margin-top:4px}
+#restartBtn{position:fixed;z-index:5;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));
+  display:flex;align-items:center;gap:4px;font-family:inherit;font-size:17px;font-weight:700;line-height:1;
+  background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;
+  padding:4px 10px 3px 7px;cursor:pointer}
+#restartBtn svg{width:16px;height:16px}
+#restartBtn.armed{background:var(--ink);color:#fff}
+#restartBtn.hidden{display:none}
+.diffs{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.diff{font-family:inherit;font-size:20px;font-weight:700;background:#fff;color:var(--ink);border:2.5px solid var(--ink);
+  border-radius:225px 15px 255px 15px/15px 255px 15px 225px;padding:3px 12px 1px;cursor:pointer;flex:1;max-width:96px}
+.diff.on{background:var(--ink);color:#fff}
+.sides{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px;font-size:18px;font-weight:700}
+.sides .diff{font-size:17px;max-width:80px;padding:2px 8px 0}
+.sides.hidden{display:none}
+.card canvas#startArt{width:200px;height:120px}
+.card canvas#deadArt{width:160px;height:110px}
+@media (max-height:480px){
+  .diffs{margin-top:5px}.diff{font-size:18px}
+  .card{padding:10px 20px 12px;max-width:520px}
+  .card h1{font-size:34px}.card h2{font-size:30px}
+  .card canvas{width:120px;height:90px}
+  .card p{font-size:18px}.btn{margin-top:6px;font-size:22px}.hint{margin-top:5px}
+  .startbtns{flex-direction:row;justify-content:center;align-items:center;gap:12px}
+  .sides{margin-top:5px}
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="safe"></div>
+<div id="brand" class="hidden"><div class="t">Squiggle Space Game</div><div class="v">v11.9</div></div>
+
+<div class="overlay" id="startOv"><div class="card">
+  <h1>Squiggle Space Game</h1><div class="ver">v11.9</div>
+  <canvas id="startArt" width="400" height="240"></canvas>
+  <p>Zoom up through space!<br>Pew the grumpy baddies,<br>dodge the rocks, squeeze the gaps.</p>
+  <div class="diffs" id="diffs">
+    <button class="diff" data-d="easy">Easy</button>
+    <button class="diff" data-d="normal">Normal</button>
+    <button class="diff" data-d="hard">Hard</button>
+  </div>
+  <div class="sides" id="sides"><span>joystick:</span>
+    <button class="diff" data-s="left">left</button><button class="diff" data-s="right">right</button></div>
+  <div class="lb" id="lb">
+    <div class="lbh" id="lbHead"></div>
+    <div class="lbrow" id="lbRow"></div>
+    <div class="lbnote" id="lbNote"></div>
+    <button class="lblink" id="lbMore">see the top 10</button>
+    <div class="you" id="youRow"></div>
+  </div>
+  <div class="startbtns"><button class="btn" id="startBtn">Let's go!</button>
+  <button class="btn small" id="howBtn">How to play</button></div>
+  <div class="hint" id="ctrlHint"></div>
+</div></div>
+
+<button id="restartBtn" class="hidden" aria-label="Restart game">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M18.5 2.5v4.5H14"/></svg><span>restart</span>
+</button>
+
+<div class="overlay hidden" id="howOv"><div class="card how">
+  <h2>How to play</h2>
+  <canvas id="howArt" width="600" height="220"></canvas>
+  <h3>Your goal</h3>
+  <p>Your little rocket zooms up and up through space and never stops! Pew as many baddies as you can and see how far you can fly.</p>
+  <h3>Pew pew!</h3>
+  <p>Grumpy <b>saucers</b>, wobbly <b>blobs</b> and big <b>Chonkers</b> come at you from above. Pew them for points! Saucers and Chonkers shoot little bubbles back at you, so dodge those too. Asteroids break into bits if you pew them enough.</p>
+  <h3>Watch out!</h3>
+  <p>You have <b>3 hearts</b> (or 4 with a Chonky Ship). Bumping into a baddie, an asteroid, a bubble shot or a canyon wall costs a heart, and then you blink for a moment while you're safe. Lose all three and it's game over.</p>
+  <h3>Planets</h3>
+  <p>Sometimes you fly down into a planet canyon. Stay between the walls! Some turn into long, wiggly <b>ravines</b>, so steer carefully! Others split round a big rock, so <b>pick a path</b>.</p>
+  <h3>Boss fights!</h3>
+  <p>At the end of every planet, a big grumpy <b>boss</b> shows up and your rocket stops to fight it. Pew it until its health bar at the top runs out! Bosses shoot back and send baddies at you, so keep dodging. Big things like <b>yarn balls</b> and <b>rockets</b> can be pewed to pop them. And watch out for the last boss... it looks a lot like you! Beating a boss scores <b>lots</b> of points.</p>
+  <h3>Build cards</h3>
+  <p>Pewing baddies fills your <b>XP bar</b>. When it's full you level up and pick a <b>card</b>. Each card adds something to your ship, and you can see it on your rocket!</p>
+  <p>There are lots of kinds: <b>blasters</b>, <b>defence</b>, <b>engines</b>, <b>drone buddies</b>, <b>rockets</b> and more. Each starts with one card. Then come upgrades, and where a line splits in two, <b>picking one closes off the other</b>. Keep pewing to keep levelling up, but the splits mean you'll never get everything. Pick the build that suits you!</p>
+  <h3>Score</h3>
+  <p>Saucers, blobs, Chonkers and asteroids all score points. The further you fly, the faster it gets. Beat the <b>top 3</b> (or your own best) and pop in your 3 letters for the leaderboard. Your ship shows up there with its whole build!</p>
+  <h3>Controls</h3>
+  <div class="ctrls">
+    <div class="ctrl"><b>Phone</b><p>Touch and drag on the <b>joystick side</b> to fly. Hold the <b>pew!</b> side to shoot. With a <b>Homing Rocket</b>, tap the <b>rocket!</b> button above pew. You can swap the sides on the main menu. Tap a card to pick it.</p></div>
+    <div class="ctrl"><b>Desktop</b><p><b>WASD</b> or the <b>arrow keys</b> to fly. Hold <b>Space</b> (or <b>J</b>) to pew, and press <b>R</b> to launch a Homing Rocket. Press the <b>number keys</b> to pick a card, and <b>Enter</b> for the big button.</p></div>
+  </div>
+  <p>The <b>restart</b> button (top right) asks "sure?" first, so tap it twice.</p>
+  <div class="center"><button class="btn" id="howClose">Got it!</button></div>
+</div></div>
+
+<div class="overlay hidden" id="deadOv"><div class="card">
+  <h2>Oh noooo…</h2>
+  <canvas id="deadArt" width="320" height="220"></canvas>
+  <p id="deadMsg"></p>
+  <div class="newbest" id="deadScore"></div>
+  <div class="best" id="deadBest"></div>
+  <div class="btnrow">
+    <button class="btn" id="againBtn">Try again</button>
+    <button class="btn small" id="deadMenuBtn">Main menu</button>
+  </div>
+</div></div>
+
+<div class="overlay hidden" id="cardOv"><div class="card wide">
+  <h2>Level up!</h2><p id="cardMsg">Pick one card for your ship:</p>
+  <div class="muts" id="cardList"></div>
+  <div class="cardnote" id="cardNote"></div>
+</div></div>
+
+<div class="overlay hidden" id="boardOv"><div class="card board">
+  <h2>Top 10</h2>
+  <div class="diffs" id="boardDiffs">
+    <button class="diff" data-b="easy">Easy</button>
+    <button class="diff" data-b="normal">Normal</button>
+    <button class="diff" data-b="hard">Hard</button>
+  </div>
+  <div class="lbnote" id="boardNote"></div>
+  <div class="t10" id="t10"></div>
+  <button class="btn small" id="boardBack">Back</button>
+</div></div>
+
+<div class="entry hidden" id="entry">
+  <div class="entrymsg" id="entryMsg"></div>
+  <canvas id="entryArt" class="entryart" width="280" height="184"></canvas>
+  <p id="entryAsk">Pop in your 3 letters:</p>
+  <div class="initials" id="initials">
+    <input maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="First letter">
+    <input maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Second letter">
+    <input maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Third letter" enterkeyhint="done">
+  </div>
+  <button class="btn" id="saveBtn">Save my score!</button>
+  <div class="lbnote" id="saveNote"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const VERSION = '11.9';
+const TAU = Math.PI * 2, FONT = "'Gaegu','Comic Sans MS',cursive", INK = '#111';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const $ = id => document.getElementById(id);
+function hash(n) { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let rnd = Math.random;                                  // the level's dice (tests can swap in a seeded one)
+
+// ---------- Tuning (world units: the ship is ~70 tall, 50 units = 1 metre) ----------
+const UNIT_M = 50, MAX_HP = 3;
+const maxHp = got => got.includes('chonky') ? 4 : MAX_HP;   // Chonky Ship: a 4th heart
+const XP_NEED = [0, 0, 8, 22, 45, 80, 130, 195];             // v11.1: cards come about a third sooner (was 10, 30, 65, 120, 200, 310)         // total XP to reach each level (v8.0: no level cap)
+// past the table, each level's gap grows by 35 more than the last (145, 180, 215, ...)
+const xpNeed = lv => { if (lv < XP_NEED.length) return XP_NEED[lv]; let need = XP_NEED[XP_NEED.length - 1], gap = need - XP_NEED[XP_NEED.length - 2]; for (let l = XP_NEED.length; l <= lv; l++) { gap += 25; need += gap; } return need; };
+const DIFFS = {                                         // scroll speed v0 → vmax (ramp per second), baddie numbers, their shots, narrowest canyon (half width)
+  easy:   { v0:110, ramp:0.6, vmax:200, foes:0.75, shots:0.55, squeeze:92, rocks:0.8, hp:0.8 },
+  normal: { v0:130, ramp:0.8, vmax:240, foes:1,    shots:1,    squeeze:80, rocks:1,   hp:1 },
+  hard:   { v0:150, ramp:1.1, vmax:280, foes:1.3,  shots:1.5,  squeeze:70, rocks:1.2, hp:1.25 },
+};
+let diffKey = 'normal';
+try { const s = localStorage.getItem('space_diff'); if (DIFFS[s]) diffKey = s; } catch (_) {}
+let DIFF = DIFFS[diffKey];
+let swapped = true;                                     // joystick on the right, pew on the left (the default since v1.3)
+try { const v = localStorage.getItem('space_swap2'); if (v === '0' || v === '1') swapped = v === '1'; } catch (_) {}
+
+// ---------- Build cards ----------
+// Four lines. Each starts with one card; most then split in two, and taking one upgrade closes off the other.
+const CARDS = {
+  twin:    { line:'blaster', tag:'new', name:'Twin Pew', desc:'Two cannons on your wings. Twice the pew!' },
+  triple:  { line:'blaster', needs:'twin', tag:'upgrade', name:'Triple Pew', desc:'Your wing cannons angle out and a nose cannon pops on. Pew three ways!' },
+  speedy:  { line:'speedy', tag:'new', name:'Speedy Pew', desc:'All your cannons pew twice as fast!' },
+  superpew: { line:'superpew', tag:'new', name:'Super Pew', desc:'Every pew hits twice as hard, even your drones!' },   // v10.0: any time, works with every pew   // v5.3: on its own, works with any cannons
+  // v3.1: Mega Laser card removed (Kev: "lets just have the pew pews"); the old laser code stays but nothing can turn it on
+  shield:  { line:'defence', tag:'new', name:'Awesome Shield', desc:'A shield that pops instead of you, and every block gives you XP! Grows back slowly.' },
+  shield2: { line:'defence', needs:'shield', tag:'upgrade', name:'Super Awesome Shield', desc:'Your shield takes 2 hits, grows back faster, and every hit sends out a blast that pops nearby baddies and shots!' },
+  spiky:   { line:'mines', tag:'new', name:'Torpedo Mines', desc:'A little mine circles your ship and bonks baddies, rocks and shots! Mine bonks give extra XP. Grows back after a bonk.' },
+  mines2:  { line:'mines', needs:'spiky', tag:'upgrade', name:'More Mines', desc:'A second mine joins the circle!' },
+  mines3:  { line:'mines', needs:'mines2', tag:'upgrade', name:'Mine Party', desc:'Three mines! Bonk all the things!' },
+  zoom:    { line:'engine', tag:'new', name:'Zoomy Thrusters', desc:'Two extra thrusters. Fly faster!' },
+  hyper:   { line:'engine', needs:'zoom', tag:'upgrade', name:'Hyper Zoom', desc:'Even faster! Zip, zip, zip!' },
+  // v5.4: Teeny Ship card removed (Kev); the size code stays but nothing can turn it on
+  chonky:  { line:'chonky', tag:'new', name:'Chonky Ship', desc:'A big armoured ship. Tough! Get a 4th heart.' },   // v6.0: its own card, any time
+  drone:   { line:'buddy', tag:'new', name:'Drone Buddy', desc:'A little drone flies with you and pews when you pew!' },
+  pals:    { line:'buddy', needs:'drone', other:'zappy', tag:'upgrade', name:'Drone Pals', desc:'Two drone buddies, one each side!' },
+  zappy:   { line:'buddy', needs:'drone', other:'pals', tag:'upgrade', name:'Zappy Drone', desc:'When you pew, your drone zaps the nearest baddie!' },
+  rocket:  { line:'rocket', tag:'new', name:'Homing Rocket', desc:'Tap rocket! and it zooms at the toughest baddie. BOOM! Slow to reload.' },
+  boom:    { line:'rocket', needs:'rocket', other:'twins', tag:'upgrade', name:'Big Boom Rocket', desc:'A huge blast that pops everything near it!' },
+  twins:   { line:'rocket', needs:'rocket', other:'boom', tag:'upgrade', name:'Rocket Twins', desc:'Two rockets, one each side!' },
+  reload:  { line:'rocket', needsAny:['boom', 'twins'], tag:'upgrade', name:'Speedy Reload', desc:'Your rockets come back twice as fast!' },
+  patch:   { tag:'heal', name:'Patch Up', desc:'Fix your ship and get a heart back!' },
+};
+function gearFor(got) {
+  const h = k => got.includes(k);
+  return { chonky: h('chonky'), twin: h('twin'), triple: h('triple'), speedy: h('speedy'), superpew: h('superpew'), laser: h('laser'), shield: h('shield2') ? 2 : h('shield') ? 1 : 0, mines: h('mines3') ? 3 : h('mines2') ? 2 : h('spiky') ? 1 : 0, rocket: h('twins') ? 2 : h('rocket') ? 1 : 0, boom: h('boom'), reload: h('reload'),
+    zoom: h('hyper') ? 2 : h('zoom') ? 1 : 0, tiny: h('tiny'), drone: h('pals') ? 2 : h('drone') ? 1 : 0, zappy: h('zappy') };
+}
+function cardsAvailable(got, hp) {
+  const out = Object.keys(CARDS).filter(k => k !== 'patch' && !got.includes(k) && (!CARDS[k].needs || got.includes(CARDS[k].needs)) && (!CARDS[k].needsAny || CARDS[k].needsAny.some(n => got.includes(n))) && !(CARDS[k].other && got.includes(CARDS[k].other)));
+  if (hp < maxHp(got)) out.push('patch');
+  return out;
+}
+
+// ---------- Canvas ----------
+const cv = $('game'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, SAFE = { t:0, r:0, b:0, l:0 };
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5); W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const cs = getComputedStyle($('safe'));
+  SAFE = { t:parseFloat(cs.paddingTop)||0, r:parseFloat(cs.paddingRight)||0, b:parseFloat(cs.paddingBottom)||0, l:parseFloat(cs.paddingLeft)||0 };
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+resize();
+// show at least ~440 units across and ~700 tall; never zero (a preview panel can start with no size)
+const scale = () => Math.max(0.25, Math.min(W / 440, H / 700));
+const shipLine = () => H * (W < H ? 0.68 : 0.72);       // the ship's home height on screen
+
+// ---------- Doodle helpers ----------
+function line(g, x1, y1, x2, y2, rng, j = 0.08) {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, o = (rng() - 0.5) * L * j * 2;
+  g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo((x1 + x2) / 2 - dy / L * o, (y1 + y2) / 2 + dx / L * o, x2, y2); g.stroke();
+}
+function rrect(g, x, y, w, h, rr) {
+  g.beginPath(); g.moveTo(x + rr, y); g.lineTo(x + w - rr, y); g.arcTo(x + w, y, x + w, y + rr, rr);
+  g.lineTo(x + w, y + h - rr); g.arcTo(x + w, y + h, x + w - rr, y + h, rr); g.lineTo(x + rr, y + h);
+  g.arcTo(x, y + h, x, y + h - rr, rr); g.lineTo(x, y + rr); g.arcTo(x, y, x + rr, y, rr); g.closePath();
+}
+function bar(g, x, y, w, h, frac, rng) {
+  frac = clamp(frac, 0, 1);
+  g.save(); rrect(g, x, y, w, h, h / 2); g.fillStyle = '#fff'; g.fill(); g.clip();
+  const fw = w * frac;
+  if (fw > 0.5) { g.beginPath(); g.rect(x, y, fw, h); g.clip(); g.lineWidth = 1.8; g.beginPath();
+    for (let i = -h; i < fw + h; i += 4.5) { g.moveTo(x + i, y + h); g.lineTo(x + i + h, y); } g.stroke(); }
+  g.restore();
+  if (fw > 2 && fw < w - 2) { g.save(); g.lineWidth = 2; line(g, x + fw, y + 1, x + fw, y + h - 1, rng, 0.05); g.restore(); }
+  g.save(); g.lineWidth = 2.5; rrect(g, x + (rng() - 0.5), y + (rng() - 0.5), w, h, h / 2); g.stroke();
+  g.lineWidth = 1; rrect(g, x + (rng() - 0.5) * 2.5, y + (rng() - 0.5) * 2.5, w, h, h / 2); g.stroke(); g.restore();
+}
+function drawHeart(g, x, y, s, full) {
+  g.beginPath(); g.moveTo(x, y + s * 0.9); g.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.7, y - s * 1.2, x, y - s * 0.35);
+  g.bezierCurveTo(x + s * 0.7, y - s * 1.2, x + s * 1.5, y - s * 0.1, x, y + s * 0.9); g.closePath();
+  g.fillStyle = full ? INK : '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke();
+}
+
+const WING_X = 22, WING_Y = 14, GUN_L = 16, WING_A = 0.35, CHONKY_K = 1.2;
+const wingX = G => G.chonky ? 26 : WING_X;               // Chonky Ship's wider body pushes the wing cannons out a bit   // wing cannons: where they sit on the fins, barrel length, Triple Pew's outward angle
+// ---------- The ship ----------
+// A chubby rocket, nose up, with a porthole window, two fins and a flickery flame. (0, 0) = its middle, before k.
+// Build cards show on it: fin cannons, angled side cannons, a nose laser, spiky bumpers, extra thrusters, a bubble.
+function drawShip(g, x, y, k, tilt, gear, t, bubbleUp = true) {
+  if (gear.tiny) k *= 0.74;
+  if (gear.chonky) k *= CHONKY_K;                          // v6.0: Chonky Ship (approved look B: armour plates + bolts)
+  const WX = wingX(gear);
+  g.save(); g.translate(x, y); g.rotate(tilt); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  const fl = (fx, fy, s) => { const f = 1 + 0.25 * Math.sin(t * 31 + fx) + 0.15 * Math.sin(t * 47 + fx * 2);
+    g.beginPath(); g.moveTo(fx - 7 * s, fy); g.quadraticCurveTo(fx - 8 * s, fy + 14 * s * f, fx, fy + 26 * s * f); g.quadraticCurveTo(fx + 8 * s, fy + 14 * s * f, fx + 7 * s, fy);
+    g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke();
+    g.beginPath(); g.moveTo(fx - 3 * s, fy + 2); g.quadraticCurveTo(fx - 3 * s, fy + 9 * s * f, fx, fy + 14 * s * f); g.quadraticCurveTo(fx + 3 * s, fy + 9 * s * f, fx + 3 * s, fy + 2); g.lineWidth = 1.6; g.stroke(); };
+  if (gear.chonky) { fl(-6, 24, 0.85); fl(6, 24, 0.85); } else fl(0, 24, 1);
+  if (gear.zoom) { const z = gear.zoom > 1 ? 0.8 : 0.6; fl(-19, 22, z); fl(19, 22, z);
+    if (gear.zoom > 1) { g.lineWidth = 1.6; for (const sx of [-34, -27, 27, 34]) { const o = ((t * 3 + sx) % 1) * 14; g.beginPath(); g.moveTo(sx, 10 + o); g.lineTo(sx, 22 + o); g.stroke(); } } }
+  g.lineWidth = 3;
+  if (gear.chonky) for (const s of [-1, 1]) { g.lineWidth = 3.4; g.beginPath(); g.moveTo(s * 15, 0); g.quadraticCurveTo(s * 36, 6, s * 34, 28); g.quadraticCurveTo(s * 24, 22, s * 14, 22); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+    g.lineWidth = 1.8; g.beginPath(); g.moveTo(s * 19, 6); g.quadraticCurveTo(s * 30, 10, s * 29, 20); g.stroke(); }
+  else for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 12, 2); g.quadraticCurveTo(s * 30, 8, s * 28, 26); g.quadraticCurveTo(s * 20, 20, s * 11, 20); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke(); }
+  const gun = (gx, gy, len, w) => { g.beginPath(); g.rect(gx - w / 2, gy - len, w, len); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke();
+    g.beginPath(); g.moveTo(gx - w / 2 - 1.5, gy - len); g.lineTo(gx + w / 2 + 1.5, gy - len); g.lineWidth = 3; g.stroke(); };
+  if (gear.twin) for (const sd of [-1, 1]) { g.save(); g.translate(sd * WX, WING_Y); if (gear.triple) g.rotate(sd * WING_A); gun(0, 0, GUN_L, 5); g.restore(); }   // v5.2: the wing cannons (forward for Twin, angled out for Triple)
+  if (gear.triple) gun(0, -26, 16, 5);                    // Triple Pew's nose cannon (the body is drawn over its base)
+  if (gear.speedy) { g.lineWidth = 1.8; for (const gx of (gear.twin ? [-WX, WX] : [0])) for (const d of (gear.twin ? [-5.5, 5.5] : [-9, 9])) { const o = ((t * 6 + gx * 0.1 + d) % 1 + 1) % 1 * 6; g.beginPath(); g.moveTo(gx + d, 2 + o); g.lineTo(gx + d, 10 + o); g.stroke(); } }   // speed streaks by the cannons
+  if (gear.chonky) {                                      // rounder, wider body with armour plate seams and bolts
+    g.beginPath(); g.moveTo(0, -34); g.bezierCurveTo(21, -28, 23, 6, 17, 24); g.lineTo(-17, 24); g.bezierCurveTo(-23, 6, -21, -28, 0, -34); g.closePath();
+    g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3.8; g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.moveTo(-20, 4); g.quadraticCurveTo(0, 11, 20, 4); g.stroke();
+    g.beginPath(); g.moveTo(-12, -26); g.quadraticCurveTo(0, -21, 12, -26); g.stroke();
+    g.lineWidth = 1.6; for (const [rx, ry] of [[-15, 11], [15, 11], [-8, 18], [8, 18], [0, 19]]) { g.beginPath(); g.arc(rx, ry, 2, 0, TAU); g.stroke(); }
+  } else {
+    g.beginPath(); g.moveTo(0, -34); g.bezierCurveTo(16, -26, 17, 4, 13, 22); g.lineTo(-13, 22); g.bezierCurveTo(-17, 4, -16, -26, 0, -34); g.closePath();
+    g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3.4; g.stroke();
+    g.lineWidth = 1.8; g.beginPath(); g.moveTo(-15, 14); g.quadraticCurveTo(0, 17, 15, 14); g.stroke();
+  }
+  if (gear.laser) { g.beginPath(); g.moveTo(-4.5, -31); g.lineTo(-4.5, -46); g.lineTo(4.5, -46); g.lineTo(4.5, -31); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.6; g.stroke();
+    g.beginPath(); g.arc(0, -49, 3.2, 0, TAU); g.stroke(); }
+  // porthole window: thick rim, inner ring, a little shine
+  g.beginPath(); g.arc(0, -8, 10.5, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.8; g.stroke();
+  g.lineWidth = 1.4; g.beginPath(); g.arc(0, -8, 7, 0, TAU); g.stroke();
+  g.lineWidth = 1.8; g.beginPath(); g.arc(0, -8, 4.2, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
+  g.beginPath(); g.arc(-2.6, -2.6, 0.6, 0, TAU); g.stroke();
+  if (gear.shield && bubbleUp) { g.save(); g.setLineDash([5, 6]); g.lineDashOffset = -t * 20; g.lineWidth = 2; g.beginPath(); g.arc(0, -2, 46, 0, TAU); g.stroke(); g.restore();
+    g.lineWidth = 1.6; g.beginPath(); g.arc(-19, -27, 6, Math.PI * 1.1, Math.PI * 1.5); g.stroke();
+    if (gear.shield > 1 && bubbleUp !== 'cracked') { g.beginPath(); g.arc(0, -2, 52, -0.5, 0.3); g.stroke(); g.beginPath(); g.arc(0, -2, 52, 2.6, 3.4); g.stroke(); } }
+  g.restore();
+}
+// a drone buddy: a chubby little torpedo with a dome nose, stubby round fins, a wiggly bobble antenna and a flame (Zappy has a lightning bolt)
+function drawDrone(g, x, y, k, t, zap){ g.save(); g.translate(x,y); g.scale(k,k); g.strokeStyle=INK; g.lineCap='round'; g.lineJoin='round';
+  const f=1+0.25*Math.sin(t*31+2); g.beginPath(); g.moveTo(-3.5,11); g.quadraticCurveTo(-4,16*f,0,21*f); g.quadraticCurveTo(4,16*f,3.5,11); g.fillStyle='#fff'; g.fill(); g.lineWidth=1.8; g.stroke();
+  for(const s of [-1,1]){ g.beginPath(); g.ellipse(s*7,8,4.5,3.2,s*0.5,0,TAU); g.fillStyle='#fff'; g.fill(); g.lineWidth=2; g.stroke(); }
+  g.beginPath(); g.moveTo(-6.5,-6); g.lineTo(-6,11); g.lineTo(6,11); g.lineTo(6.5,-6); g.closePath(); g.fillStyle='#fff'; g.fill(); g.lineWidth=2.6; g.stroke();
+  g.beginPath(); g.arc(0,-6,6.5,Math.PI,0); g.closePath(); g.fillStyle='#fff'; g.fill(); g.lineWidth=2.6; g.stroke();
+  const b=Math.sin(t*5)*1.5; g.lineWidth=1.5; g.beginPath(); g.moveTo(0,-12.5); g.quadraticCurveTo(b,-16,b*1.5,-18.5); g.stroke(); g.beginPath(); g.arc(b*1.5,-20,1.8,0,TAU); g.fillStyle=INK; g.fill();
+  g.lineWidth=1.5; g.beginPath(); g.moveTo(-6.3,-5.5); g.lineTo(6.3,-5.5); g.stroke();
+  if(zap){ g.beginPath(); g.moveTo(1.3,-2.5); g.lineTo(-1.6,2); g.lineTo(1.6,2); g.lineTo(-1,6.5); g.stroke(); }
+  else { g.beginPath(); g.arc(0,2,2.8,0,TAU); g.lineWidth=1.7; g.stroke(); }
+  g.restore(); }
+// ---------- Boss drawings (v2.0, from the approved samples) ----------
+function bossEyes(g, x, y, s, ouch) {
+  if (ouch) { g.lineWidth = Math.max(2, s * 0.9); for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x + d * 7 * s, y - 2.5 * s); g.lineTo(x + d * 3 * s, y); g.lineTo(x + d * 7 * s, y + 2.5 * s); g.stroke(); } }
+  else for (const ex of [-5 * s, 5 * s]) { g.beginPath(); g.ellipse(x + ex, y, 1.9 * s, 2.3 * s, 0, 0, TAU); g.fillStyle = INK; g.fill(); }
+  g.lineWidth = Math.max(2, s * 0.9); g.beginPath(); g.moveTo(x - 8 * s, y - 6 * s); g.lineTo(x - 2.5 * s, y - 3.5 * s); g.moveTo(x + 8 * s, y - 6 * s); g.lineTo(x + 2.5 * s, y - 3.5 * s); g.stroke();
+  g.beginPath(); g.moveTo(x - 3 * s, y + 5.5 * s); g.quadraticCurveTo(x, y + 3 * s, x + 3 * s, y + 5.5 * s); g.stroke();
+}
+function drawBoss(g, b, x, y, k, t) {
+  g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (b.hurt > 0) g.translate(Math.sin(t * 90) * 3, 0);
+  const ouch = b.hurt > 0, Wt = '#fff';
+  if (b.kind === 'mama') {                         // Mama Saucer: a huge mothership with a grumpy dome
+    g.translate(0, Math.sin(t * 1.5) * 4);
+    if (b.attack > 0) { g.save(); g.setLineDash([6, 6]); g.lineWidth = 2.6; for (const sx of [-60, 60]) { g.beginPath(); g.moveTo(sx * 0.7, 30); g.lineTo(sx, 90); g.stroke(); } g.restore(); }
+    g.beginPath(); g.ellipse(0, 18, 120, 30, 0, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 4; g.stroke();
+    g.beginPath(); g.ellipse(0, 30, 70, 12, 0, 0, Math.PI); g.lineWidth = 2.4; g.stroke();
+    g.beginPath(); g.arc(0, 8, 58, Math.PI, 0); g.closePath(); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.6; g.stroke();
+    g.lineWidth = 1.8; g.beginPath(); g.arc(-26, -26, 14, Math.PI * 1.1, Math.PI * 1.5); g.stroke();
+    bossEyes(g, 0, -18, 3, ouch);
+    for (let i = -5; i <= 5; i++) { const on = (Math.floor(t * 5) + i + 20) % 2 === 0; g.beginPath(); g.arc(i * 20, 26, 4, 0, TAU); if (on) { g.fillStyle = INK; g.fill(); } else { g.lineWidth = 2; g.stroke(); } }
+    for (const s of [-1, 1]) { g.lineWidth = 2.2; g.beginPath(); g.moveTo(s * 30, -48); g.quadraticCurveTo(s * 38, -66, s * 34, -78); g.stroke(); g.beginPath(); g.arc(s * 34, -82, 4.5, 0, TAU); g.fillStyle = Wt; g.fill(); g.stroke(); }
+  } else if (b.kind === 'robo') {                  // Robo Grump: a big robot head, claw arms, one laser eye
+    g.translate(0, Math.sin(t * 1.6) * 4);
+    for (const s of [-1, 1]) {
+      const sw = Math.sin(t * 2 + s) * 0.25, cx = s * (88 + sw * 20), cy = 62, op = 0.4 + Math.sin(t * 4) * 0.25;
+      g.lineWidth = 3; g.beginPath(); g.moveTo(s * 62, 0); g.lineTo(s * 92, 24); g.lineTo(cx, cy); g.stroke();
+      for (const [jx, jy] of [[s * 62, 0], [s * 92, 24]]) { g.beginPath(); g.arc(jx, jy, 6, 0, TAU); g.fillStyle = Wt; g.fill(); g.stroke(); }
+      for (const d of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx + d * 14, cy + 6, cx + d * 16 * op, cy + 20); g.lineWidth = 3; g.stroke(); }
+    }
+    g.beginPath(); g.rect(-62, -50, 124, 94); g.fillStyle = Wt; g.fill(); g.lineWidth = 4; g.stroke();
+    g.lineWidth = 2; for (const [rx, ry] of [[-54, -42], [54, -42], [-54, 36], [54, 36]]) { g.beginPath(); g.arc(rx, ry, 2.5, 0, TAU); g.stroke(); }
+    g.beginPath(); g.moveTo(-6, -50); g.lineTo(-6, -66); g.moveTo(6, -50); g.lineTo(6, -66); g.lineWidth = 2.4; g.stroke();
+    const on = Math.floor(t * 3) % 2 || b.lock > 0; g.beginPath(); g.arc(0, -72, 6, 0, TAU); if (on) { g.fillStyle = INK; g.fill(); } else { g.fillStyle = Wt; g.fill(); g.stroke(); }
+    g.beginPath(); g.arc(0, -10, 22, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.4; g.stroke();
+    if (ouch) { g.lineWidth = 3; g.beginPath(); g.moveTo(-9, -19); g.lineTo(9, -1); g.moveTo(9, -19); g.lineTo(-9, -1); g.stroke(); }
+    else { const big = b.lock > 0 ? 13 : 10; g.beginPath(); g.arc(0, -10, big, 0, TAU); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(-4, -14, 3.5, 0, TAU); g.fillStyle = Wt; g.fill(); }
+    g.lineWidth = 3; g.beginPath(); g.moveTo(-26, -40); g.lineTo(-8, -32); g.moveTo(26, -40); g.lineTo(8, -32); g.stroke();
+    g.lineWidth = 2.4; g.beginPath(); for (let i = -3; i <= 3; i++) { g.moveTo(i * 9, 22); g.lineTo(i * 9, 32); } g.rect(-30, 22, 60, 10); g.stroke();
+  } else if (b.kind === 'brain') {                 // Big Brain: an alien brain in a glass dome on a hover ring
+    g.translate(0, Math.sin(t * 1.4) * 5);
+    g.beginPath(); g.ellipse(0, 40, 92, 22, 0, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 4; g.stroke();
+    for (let i = -3; i <= 3; i++) { const on = (Math.floor(t * 6) + i + 9) % 3 === 0; g.beginPath(); g.arc(i * 22, 44, 4, 0, TAU); if (on) { g.fillStyle = INK; g.fill(); } else { g.lineWidth = 2; g.stroke(); } }
+    g.lineWidth = 2.4; for (const s of [-1, 1]) { const f = 1 + Math.sin(t * 30 + s) * 0.2; g.beginPath(); g.moveTo(s * 40 - 6, 60); g.quadraticCurveTo(s * 40, 60 + 16 * f, s * 40 + 6, 60); g.stroke(); }
+    g.beginPath(); const N = 26; for (let i = 0; i <= N; i++) { const a = Math.PI + i / N * Math.PI, r = 52 + Math.sin(i * 1.9 + t * 2) * 4; g.lineTo(Math.cos(a) * r, 20 + Math.sin(a) * r * 0.95); }
+    g.closePath(); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.4; g.stroke();
+    g.lineWidth = 2; for (const [ax, ay, w2] of [[-30, -16, 14], [6, -26, 16], [30, -6, 12]]) { g.beginPath(); g.moveTo(ax - w2, ay); g.bezierCurveTo(ax - w2 / 2, ay - 10, ax, ay + 10, ax + w2, ay); g.stroke(); }
+    bossEyes(g, 0, 8, 2.4, ouch);
+    g.beginPath(); g.arc(0, 20, 70, Math.PI, 0); g.lineWidth = 3; g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.arc(0, 20, 60, Math.PI * 1.15, Math.PI * 1.35); g.stroke();
+    if (b.attack > 0) { g.lineWidth = 2.6; for (const s of [-1, 1]) { g.beginPath(); let px = s * 60, py = -10; g.moveTo(px, py); for (let i = 1; i <= 4; i++) { px += s * 12; py += (i % 2 ? -10 : 10); g.lineTo(px, py); } g.stroke(); } }
+  } else if (b.kind === 'pod') {                   // Battle Pod: an alien warship with a grumpy pilot and two turrets
+    g.translate(0, Math.sin(t * 1.3) * 4);
+    for (const s of [-1, 1]) {
+      g.beginPath(); g.moveTo(s * 40, -20); g.lineTo(s * 118, 10); g.lineTo(s * 104, 22); g.lineTo(s * 124, 38); g.lineTo(s * 40, 30); g.closePath(); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.4; g.stroke();
+      g.lineWidth = 2; g.beginPath(); g.moveTo(s * 60, 0); g.lineTo(s * 100, 14); g.stroke();
+      const tx = s * 78, ang = clamp((ship ? (ship.x - (b.x + tx)) : 0) / 400, -0.5, 0.5) * -1;   // turrets lean towards you
+      g.save(); g.translate(tx, 30); g.rotate(ang); g.beginPath(); g.rect(-4, 0, 8, 22); g.fillStyle = Wt; g.fill(); g.lineWidth = 2.6; g.stroke(); g.restore();
+      g.beginPath(); g.arc(tx, 30, 10, 0, Math.PI); g.fillStyle = Wt; g.fill(); g.lineWidth = 2.6; g.stroke();
+    }
+    g.beginPath(); g.moveTo(0, -60); g.bezierCurveTo(40, -56, 52, 0, 40, 40); g.lineTo(-40, 40); g.bezierCurveTo(-52, 0, -40, -56, 0, -60); g.closePath(); g.fillStyle = Wt; g.fill(); g.lineWidth = 4; g.stroke();
+    g.beginPath(); g.ellipse(0, -14, 26, 20, 0, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 3; g.stroke();
+    bossEyes(g, 0, -14, 2.2, ouch);
+    g.lineWidth = 2; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 12, 26); g.lineTo(i * 12, 36); g.stroke(); }
+    for (const s of [-1, 0, 1]) { const f = 1 + Math.sin(t * 30 + s) * 0.2; g.beginPath(); g.moveTo(s * 22 - 6, -56); g.quadraticCurveTo(s * 22, -60 - 18 * f, s * 22 + 6, -56); g.lineWidth = 2.2; g.stroke(); }
+  } else if (b.kind === 'kitty') {                // Cosmo Kitty: a giant alien cat in a fishbowl space helmet
+    g.translate(0, Math.sin(t * 1.4) * 4);
+    const tw = Math.sin(t * 2.2) * 0.35;                                          // tail swishing behind
+    g.lineWidth = 9; g.beginPath(); g.moveTo(40, -40); g.bezierCurveTo(90, -60 + tw * 40, 110, -110, 80 + tw * 30, -120); g.stroke();
+    g.lineWidth = 5; g.strokeStyle = Wt; g.stroke(); g.strokeStyle = INK;
+    for (const s of [-1, 1]) {                                                    // big paws, swiping when it attacks
+      const sw = b.attack > 0 && (b.alt || 1) === s ? Math.sin(b.attack * 18) * 20 : Math.sin(t * 2 + s) * 4, px = s * 92, py = 52 + sw;
+      g.lineWidth = 3.4; g.beginPath(); g.moveTo(s * 50, 30); g.quadraticCurveTo(s * 80, 34, px, py - 14); g.stroke();
+      g.beginPath(); g.ellipse(px, py, 20, 16, 0, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.4; g.stroke();
+      g.lineWidth = 2; for (const [bx, by, r] of [[-10, -5, 4], [0, -8, 4], [10, -5, 4]]) { g.beginPath(); g.arc(px + bx, py + by, r, 0, TAU); g.stroke(); }
+      g.beginPath(); g.ellipse(px, py + 5, 8, 5.5, 0, 0, TAU); g.stroke();
+    }
+    const look = 'D';                                                              // Kev picked D: rocket boosters (A suit / B saucer / C suit + boosters were the other samples)
+    if (look === 'C' || look === 'D') {                                             // little rocket boosters strapped on either side, flames underneath
+      for (const s of [-1, 1]) { const bx = s * (look === 'C' ? 70 : 62), by = look === 'C' ? 70 : 58, f = 1 + 0.25 * Math.sin(t * 31 + s) + 0.15 * Math.sin(t * 47 + s * 2);
+        g.beginPath(); g.moveTo(bx - 6, by + 22); g.quadraticCurveTo(bx - 7, by + 34 * f, bx, by + 46 * f); g.quadraticCurveTo(bx + 7, by + 34 * f, bx + 6, by + 22); g.fillStyle = Wt; g.fill(); g.lineWidth = 2.4; g.stroke();
+        g.beginPath(); g.moveTo(bx - 2.5, by + 24); g.quadraticCurveTo(bx, by + 34 * f, bx + 2.5, by + 24); g.lineWidth = 1.6; g.stroke();
+        g.beginPath(); g.moveTo(bx - 11, by + 22); g.lineTo(bx - 11, by - 12); g.quadraticCurveTo(bx - 11, by - 30, bx, by - 36); g.quadraticCurveTo(bx + 11, by - 30, bx + 11, by - 12); g.lineTo(bx + 11, by + 22); g.closePath(); g.fillStyle = Wt; g.fill(); g.lineWidth = 3; g.stroke();
+        g.beginPath(); g.moveTo(bx - 11, by + 22); g.lineTo(bx - 17, by + 26); g.lineTo(bx - 11, by + 10); g.moveTo(bx + 11, by + 22); g.lineTo(bx + 17, by + 26); g.lineTo(bx + 11, by + 10); g.lineWidth = 2.4; g.stroke();
+        g.lineWidth = 1.8; g.beginPath(); g.moveTo(bx - 11, by - 6); g.lineTo(bx + 11, by - 6); g.moveTo(bx - 11, by + 12); g.lineTo(bx + 11, by + 12); g.stroke();
+        g.beginPath(); g.arc(bx, by + 3, 3.4, 0, TAU); g.stroke();
+        g.lineWidth = 2.6; g.beginPath(); g.moveTo(bx - s * 11, by - 2); g.lineTo(s * 40, by - 8); g.stroke(); }   // strap to the kitty
+    }
+    if (look === 'A' || look === 'C') {                                             // astronaut suit: chest panel, air hoses
+      g.beginPath(); g.ellipse(0, 78, 48, 34, 0, Math.PI * 1.05, Math.PI * 1.95, true); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.4; g.stroke();
+      g.beginPath(); g.rect(-20, 60, 40, 24); g.fillStyle = Wt; g.fill(); g.lineWidth = 2.6; g.stroke();
+      for (let i = 0; i < 3; i++) { const on = (Math.floor(t * 4) + i) % 3 === 0; g.beginPath(); g.arc(-10 + i * 10, 68, 3, 0, TAU); if (on) { g.fillStyle = INK; g.fill(); } else { g.lineWidth = 1.8; g.stroke(); } }
+      g.lineWidth = 1.8; g.beginPath(); g.moveTo(-12, 78); g.lineTo(12, 78); g.stroke();
+      for (const s of [-1, 1]) { g.lineWidth = 3; g.beginPath(); g.moveTo(s * 40, 50); g.bezierCurveTo(s * 70, 60, s * 66, 86, s * 46, 88); g.stroke(); g.lineWidth = 1.6; for (let i = 0; i < 4; i++) { const u = 0.2 + i * 0.2; g.beginPath(); g.arc(s * (40 + 30 * u), 50 + 34 * u, 2.5, 0, TAU); g.stroke(); } }
+      if (look === 'A') for (const s of [-1, 1]) { const f = 1 + Math.sin(t * 30 + s) * 0.2; g.beginPath(); g.moveTo(s * 30 - 6, 96); g.quadraticCurveTo(s * 30, 96 + 16 * f, s * 30 + 6, 96); g.lineWidth = 2.2; g.stroke(); }
+    }
+    if (look === 'B') {                                                             // flying saucer cat: rides a little hover-ring with lights
+      g.beginPath(); g.ellipse(0, 60, 96, 20, 0, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.6; g.stroke();
+      for (let i = -3; i <= 3; i++) { const on = (Math.floor(t * 5) + i + 9) % 2 === 0; g.beginPath(); g.arc(i * 24, 64, 3.6, 0, TAU); if (on) { g.fillStyle = INK; g.fill(); } else { g.lineWidth = 2; g.stroke(); } }
+      for (const s of [-1, 1]) { const f = 1 + Math.sin(t * 30 + s) * 0.2; g.beginPath(); g.moveTo(s * 44 - 6, 78); g.quadraticCurveTo(s * 44, 78 + 16 * f, s * 44 + 6, 78); g.lineWidth = 2.2; g.stroke(); }
+    }
+    g.beginPath(); g.ellipse(0, 46, 46, 12, 0, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.4; g.stroke();   // helmet collar
+    g.beginPath(); g.arc(0, 66, 7, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 2.6; g.stroke();             // little bell
+    g.beginPath(); g.moveTo(-6, 66); g.lineTo(6, 66); g.lineWidth = 1.8; g.stroke();
+    g.beginPath(); g.arc(0, -4, 70, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 4; g.stroke();             // the fishbowl
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 14, -40); g.lineTo(s * 40, -62); g.lineTo(s * 44, -26); g.closePath(); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.2; g.stroke();   // ears
+      g.lineWidth = 1.8; g.beginPath(); g.moveTo(s * 22, -38); g.lineTo(s * 37, -52); g.lineTo(s * 38, -32); g.stroke(); }
+    g.beginPath(); g.ellipse(0, 0, 46, 40, 0, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 3.4; g.stroke();   // head
+    bossEyes(g, 0, -4, 2.6, ouch);
+    g.beginPath(); g.moveTo(-3, 6); g.lineTo(3, 6); g.lineTo(0, 9); g.closePath(); g.fillStyle = INK; g.fill();      // nose
+    g.lineWidth = 1.8; for (const s of [-1, 1]) for (const d of [-1, 1]) { g.beginPath(); g.moveTo(s * 18, 10 + d * 2); g.lineTo(s * 40, 6 + d * 8); g.stroke(); }
+    if (look !== 'now') {                                                           // antenna with a blinking bobble, and little stars inside the bowl
+      g.lineWidth = 2.6; g.beginPath(); g.moveTo(30, -66); g.quadraticCurveTo(40, -86, 34 + Math.sin(t * 3) * 4, -98); g.stroke();
+      g.beginPath(); g.arc(34 + Math.sin(t * 3) * 4, -102, 6, 0, TAU); g.fillStyle = Wt; g.fill(); g.stroke(); if (Math.floor(t * 3) % 2) { g.beginPath(); g.arc(34 + Math.sin(t * 3) * 4, -102, 3, 0, TAU); g.fillStyle = INK; g.fill(); }
+      g.lineWidth = 1.6; for (const [sx2, sy2, r] of [[-54, 14, 5], [52, -30, 4], [50, 26, 3.5], [-40, -50, 3]]) { const tw2 = r * (0.8 + Math.sin(t * 4 + sx2) * 0.25); g.beginPath(); g.moveTo(sx2 - tw2, sy2); g.lineTo(sx2 + tw2, sy2); g.moveTo(sx2, sy2 - tw2); g.lineTo(sx2, sy2 + tw2); g.stroke(); }
+    }
+    g.lineWidth = 2.4; g.beginPath(); g.arc(-25, -38, 30, Math.PI * 1.2, Math.PI * 1.42); g.stroke();             // helmet shine
+    g.beginPath(); g.arc(-25, -38, 22, Math.PI * 1.25, Math.PI * 1.35); g.stroke();
+  } else if (b.kind === 'meanie') {                // Meanie Me: a giant grumpy copy of YOUR ship, upside down, with all your gear
+    const G = b.gear || {}, k2 = 2.2, bob = Math.sin(t * 1.6) * 4;
+    g.translate(0, bob);
+    if (G.drone) for (const s of (G.drone > 1 ? [-1, 1] : [1])) drawDrone(g, s * 118, -6 + Math.sin(t * 3 + s) * 5, 1.5, t, G.zappy);   // its own drone buddies
+    if (G.rocket) for (const s of (G.rocket > 1 ? [-1, 1] : [1])) {                       // v11.4: its own docked rockets, pointing at you, like yours do
+      const x = s * meanieDock(G, s), y = 10 + Math.sin(t * 3 + s) * 3, load = b.rockLoad || 0;
+      if (load <= 0) drawRocket(g, x, y, 1.5, Math.PI, t, 0.4);
+      else { const q = 1 - load / MEANIE_RELOAD; g.save(); g.strokeStyle = '#aaa'; g.lineWidth = 2; g.setLineDash([4, 5]); g.beginPath(); g.ellipse(x, y + 6, 3 + 6 * q, 8 + 22 * q, 0, 0, TAU); g.stroke(); g.restore(); }
+    }
+    drawShip(g, 0, 0, k2, Math.PI + Math.sin(t * 1.1) * 0.06, G, t, b.shieldHp > 0);
+    const pz = 8 * k2 * (G.chonky ? CHONKY_K : 1);                                 // its porthole, now below the middle
+    g.beginPath(); g.arc(0, pz, 21, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 3; g.stroke();
+    bossEyes(g, 0, pz, 1.7, ouch);
+  } else {                                         // Mega Blob: the blob baddie, giant, with a ring of eye stalks
+    const sq = 1 + Math.sin(t * 3) * 0.05 + b.attack * 0.12;
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.45, sw = Math.sin(t * 3 + i) * 0.1, L = 38 + (i % 2) * 10;
+      const ex = Math.cos(a + sw) * (62 + L), ey = Math.sin(a + sw) * (58 + L);
+      g.lineWidth = 2.6; g.beginPath(); g.moveTo(Math.cos(a) * 55, Math.sin(a) * 52); g.quadraticCurveTo(Math.cos(a) * 80, Math.sin(a) * 76, ex, ey); g.stroke();
+      g.beginPath(); g.arc(ex, ey, 9, 0, TAU); g.fillStyle = Wt; g.fill(); g.stroke();
+      if (ouch) { g.lineWidth = 2; g.beginPath(); g.moveTo(ex - 4, ey); g.lineTo(ex + 4, ey); g.stroke(); } else { g.beginPath(); g.arc(ex + Math.sin(t + i) * 2, ey + 1, 3.6, 0, TAU); g.fillStyle = INK; g.fill(); } }
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 50, 30); g.quadraticCurveTo(s * 86, 44 + Math.sin(t * 5 + s) * 8, s * 80, 70); g.lineWidth = 4; g.stroke(); }
+    g.beginPath(); g.ellipse(0, 10, 66 / sq, 60 * sq, 0, 0, TAU); g.fillStyle = Wt; g.fill(); g.lineWidth = 4; g.stroke();
+    bossEyes(g, 0, 8, 3, ouch);
+  }
+  g.restore();
+}
+// laser eye and brain zaps: a dashed warning line, then the beam
+function drawStrike(g, b, SX, SY, s, t) {
+  const st = b.strike; if (!st) return;
+  const x = SX(st.x), y0 = st.kind === 'laser' ? SY(b.y) + 12 * s : 0;
+  g.save(); g.strokeStyle = INK; g.lineCap = 'round';
+  if (st.warn > 0) { g.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(t * 14)); g.setLineDash([8, 8]); g.lineWidth = 2; g.strokeStyle = '#888'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, H); g.stroke(); }
+  else if (st.kind === 'laser') { const w = (11 + Math.sin(t * 40) * 1.5) * s; g.lineWidth = Math.max(2, 3 * s); g.fillStyle = '#fff'; g.beginPath(); g.rect(x - w, y0, w * 2, H - y0); g.fill(); g.stroke();
+    g.lineWidth = Math.max(1, 1.6 * s); g.beginPath(); for (let y = y0; y < H; y += 10 * s) g.lineTo(x + Math.sin(y * 0.15 + t * 30) * w * 0.45, y); g.stroke(); }
+  else { const r = mulberry(Math.floor(t * 20)); g.lineWidth = Math.max(3, 4 * s); g.beginPath(); g.moveTo(x, 0); for (let y = 30; y < H; y += 30) g.lineTo(x + (r() - 0.5) * 26 * s, y); g.stroke();
+    g.lineWidth = Math.max(1.4, 1.8 * s); g.beginPath(); g.moveTo(x - 6 * s, 0); for (let y = 30; y < H; y += 30) g.lineTo(x - 6 * s + (r() - 0.5) * 20 * s, y); g.stroke(); }
+  g.restore();
+}
+// ---------- Homing Rocket (v5.0): its own card line, launched with its own button ----------
+// Slow to reload but big: it flies to the toughest thing on screen (boss > Chonker > saucer > blob > biggest rock) and goes BOOM.
+const ROCKET_RELOAD = 15, ROCKET_RELOAD_FAST = 8;
+const rocketReload = G => G.reload ? ROCKET_RELOAD_FAST : ROCKET_RELOAD;
+function drawRocket(g, x, y, k, rot, t, flame = 0.6) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  const f = 1 + 0.3 * Math.sin(t * 35 + x);
+  g.beginPath(); g.moveTo(-4, 14); g.quadraticCurveTo(-4.5, 14 + 14 * flame * f, 0, 14 + 22 * flame * f); g.quadraticCurveTo(4.5, 14 + 14 * flame * f, 4, 14); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.stroke();
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 5, 4); g.lineTo(s * 11, 14); g.lineTo(s * 5, 13); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.2; g.stroke(); }
+  g.beginPath(); g.moveTo(-5.5, -8); g.lineTo(-5.5, 14); g.lineTo(5.5, 14); g.lineTo(5.5, -8); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.6; g.stroke();
+  g.beginPath(); g.moveTo(-5.5, -8); g.quadraticCurveTo(-5, -20, 0, -24); g.quadraticCurveTo(5, -20, 5.5, -8); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.6; g.stroke();
+  g.lineWidth = 1.6; g.beginPath(); g.moveTo(-5.5, -3); g.lineTo(5.5, -3); g.moveTo(-5.5, 0); g.lineTo(5.5, 0); g.stroke();
+  g.restore();
+}
+// where the rockets dock (world units): just outside the Drone Buddy on that side, or at the ship's side
+function rocketDocks(G) {
+  const sz = shipSize(), sy = shipY(), sides = G.rocket > 1 ? [-1, 1] : [1];
+  return sides.map(s => { const drone = G.drone > 1 || (G.drone === 1 && s > 0); return [ship.x + s * (drone ? 88 : 52) * sz + ship.vx * -0.03, sy + 4 - ship.vy * 0.03, s]; });
+}
+function launchRockets() {
+  const G = gear(); if (!G.rocket) return;
+  // one rocket per press; with Rocket Twins the sides take turns
+  const docks = rocketDocks(G), order = docks.map((_, i) => (i + ship.rocketNext) % docks.length);
+  const i = order.find(k => ship.rocketT[k] <= 0); if (i === undefined) return;
+  const [x, y, s] = docks[i];
+  rockets.push({ x, y, vx: s * 160, vy: 180, t: 0, trail: [], dmg: G.boom ? 55 : 40, R: G.boom ? 160 : 75, tg: null });
+  ship.rocketT[i] = rocketReload(G); ship.rocketNext = i + 1;
+}
+// is a locked-on target still worth chasing?
+const aliveTarget = tg => tg && (tg.isBoss ? tg === boss : !tg.gone) && onScreen(tg.y);
+function rocketTarget(me) {
+  if (boss && !boss.in && onScreen(boss.y)) { boss.isBoss = true; return boss; }
+  // skip anything another rocket is already chasing, unless there's nothing else
+  const taken = new Set(rockets.filter(r => r !== me && !r.gone && r.tg).map(r => r.tg));
+  let best = null;
+  for (const f of foes) if (!f.gone && !taken.has(f) && onScreen(f.y) && (!best || f.hp > best.hp || (f.kind === 'chonk' && best.kind !== 'chonk'))) best = f;
+  if (best) return best;
+  for (const r of rocks) if (!r.gone && !taken.has(r) && onScreen(r.y) && (!best || r.r > best.r)) best = r;
+  if (!best && taken.size) for (const t of taken) if (aliveTarget(t) && (!best || (t.hp || 0) > (best.hp || 0))) best = t;
+  return best;
+}
+function updateRockets(dt) {
+  for (const r of rockets) {
+    r.t += dt; r.trail.push([r.x, r.y]); if (r.trail.length > 8) r.trail.shift();
+    if (!aliveTarget(r.tg)) r.tg = rocketTarget(r);   // locked on until it's gone, then seek the next toughest
+    const tg = r.tg, sp = Math.min(560, 240 + r.t * 520);
+    let a = Math.atan2(r.vy, r.vx);
+    if (tg) { let want = Math.atan2(tg.y - r.y, tg.x - r.x) - a; while (want > Math.PI) want -= TAU; while (want < -Math.PI) want += TAU; a += clamp(want, -6 * dt, 6 * dt); }
+    else a += clamp(Math.PI / 2 - a, -3 * dt, 3 * dt);          // nothing to chase: zoom on up
+    r.vx = Math.cos(a) * sp; r.vy = Math.sin(a) * sp; r.x += r.vx * dt; r.y += r.vy * dt;
+    const hit = tg && (tg === boss ? bossHit(r.x, r.y, 6) : Math.hypot(tg.x - r.x, tg.y - r.y) < (tg.r || 20) + 8);
+    if (hit) explodeRocket(r, tg);
+    else if ((!tg && r.t > 4) || r.t > 9 || r.y > cam.y + 1400) r.gone = true;
+  }
+  rockets = rockets.filter(r => !r.gone);
+}
+function explodeRocket(r, tg) {
+  r.gone = true;
+  if (tg === boss) damageBoss(r.dmg); else if (tg && tg.kind) damageFoe(tg, r.dmg); else if (tg) killRock(tg);
+  for (const f of foes) if (!f.gone && f !== tg && Math.hypot(f.x - r.x, f.y - r.y) < r.R + f.r) damageFoe(f, r.dmg);
+  for (const k of rocks) if (!k.gone && k !== tg && Math.hypot(k.x - r.x, k.y - r.y) < r.R + k.r) killRock(k);
+  if (boss && tg !== boss && bossHit(r.x, r.y, r.R * 0.5)) damageBoss(r.dmg * 0.5);
+  boom(r.x, r.y, r.R * 0.55); boom(r.x, r.y, r.R * 0.3); cam.shake = Math.max(cam.shake, 0.3);
+  pop2(r.x, r.y + 30, 'BOOM!');
+}
+// the rocket! button: above the pew pad on touch screens, bottom right on desktop
+const rocketBtn = () => touch ? [fireX(), padY() - padR() * 2.15, padR() * 0.8] : [W - SAFE.r - 58, H - SAFE.b - 58, 40];
+function drawRocketBtn(g) {
+  const G = gear(); if (!G.rocket) return;
+  const [x, y, r] = rocketBtn(), reload = rocketReload(G), n = G.rocket, ts = ship.rocketT.slice(0, n), ready = Math.min(...ts) <= 0;
+  g.save(); g.setLineDash([7, 7]); g.lineWidth = 2.5; g.strokeStyle = ready ? INK : '#9a9a9a';
+  g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(); g.stroke(); g.setLineDash([]);
+  // one ring per rocket: a whole ring for one, a half each (left rocket = left half) for Rocket Twins.
+  // A loading rocket's ring fills up from the top; a full ring means that rocket is ready.
+  const top = -Math.PI / 2, gap = n > 1 ? 0.16 : 0, span = (n > 1 ? Math.PI : TAU) - gap * 2;
+  ts.forEach((left, i) => {
+    const dir = n > 1 && i === 0 ? -1 : 1, a0 = top + dir * gap, prog = left <= 0 ? 1 : 1 - left / reload;
+    g.lineCap = 'round';
+    if (prog < 1) { g.lineWidth = 2; g.strokeStyle = '#cfcfcf'; g.beginPath(); g.arc(x, y, r - 5, a0, a0 + dir * span, dir < 0); g.stroke(); }
+    if (prog > 0.01) { g.lineWidth = 4; g.strokeStyle = INK; g.beginPath(); g.arc(x, y, r - 5, a0, a0 + dir * span * prog, dir < 0); g.stroke(); }
+  });
+  g.restore();
+  g.save(); if (!ready) g.globalAlpha = 0.4; drawRocket(g, x, y - r * 0.15, r / 48, 0, time, 0.3); g.restore();
+  g.fillStyle = ready ? INK : '#999'; g.font = `700 ${Math.round(r * 0.36)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(ready ? (touch ? 'rocket!' : 'R: rocket!') : 'loading', x, y + r * 0.66);
+}
+
+// ---------- Torpedo Mines (v2.0, sample I; v3.0: 1-3 mines that pop and grow back) ----------
+const MINE_R = 58, MINE_SPIN = 2.2, MINE_REGROW = 4;
+// v11.6: defence earns XP too: blocking with your shield or bonking a shot with a mine, and mine kills give double XP
+const XP_SHIELD_BLOCK = 5, XP_MINE_SHOT = 1, MINE_XP_MULT = 2;
+let xpMult = 1;   // v11.5: grow back in 4 s (was 6)
+const mineAngle = (t, i, n) => -t * MINE_SPIN + i * TAU / n;   // anticlockwise on screen, evenly spaced
+function drawMine(g, x, y, k, t, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  const f = 1 + 0.25 * Math.sin(t * 31 + rot); g.beginPath(); g.moveTo(-3.5, 11); g.quadraticCurveTo(-4, 16 * f, 0, 21 * f); g.quadraticCurveTo(4, 16 * f, 3.5, 11); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.8; g.stroke();
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 7, 8, 4.5, 3.2, s * 0.5, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.stroke(); }
+  g.beginPath(); g.rect(-6, -2, 12, 13); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.6; g.stroke();
+  for (let j = 0; j < 5; j++) { const a = Math.PI + j * Math.PI / 4; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.cos(a) * 6, -6 + Math.sin(a) * 6); g.lineTo(Math.cos(a) * 11, -6 + Math.sin(a) * 11); g.stroke(); g.beginPath(); g.arc(Math.cos(a) * 12, -6 + Math.sin(a) * 12, 1.8, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke(); }
+  g.beginPath(); g.arc(0, -6, 7, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.6; g.stroke(); g.beginPath(); g.arc(0, -6, 2.4, 0, TAU); g.lineWidth = 1.5; g.stroke();
+  g.restore();
+}
+// all three round a ship drawn at screen (cx, cy) with scale k
+// n mines round a ship drawn at screen (cx, cy) with scale k; timers[i] > 0 = that mine is still growing back
+function drawMinesAt(g, cx, cy, k, t, n, timers) {
+  for (let i = 0; i < n; i++) {
+    const a = mineAngle(t, i, n), x = cx + Math.cos(a) * MINE_R * k, y = cy + Math.sin(a) * MINE_R * k, left = timers ? timers[i] : 0;
+    if (left <= 0) { drawMine(g, x, y, k * 0.5, t, a); continue; }
+    const q = 1 - left / MINE_REGROW;              // a dashed grey outline that grows as it comes back
+    g.save(); g.strokeStyle = '#aaa'; g.lineWidth = 1.6; g.setLineDash([3, 4]); g.beginPath(); g.arc(x, y, (3 + 6 * q) * k, 0, TAU); g.stroke(); g.restore();
+  }
+}
+// a lumpy doodle asteroid with craters
+function drawRock(g, x, y, r, seed, rot) {
+  const rng = mulberry(seed), n = 11, pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot, kk = 0.78 + rng() * 0.3; pts.push([x + Math.cos(a) * r * kk, y + Math.sin(a) * r * kk]); }
+  g.beginPath(); for (let i = 0; i <= n; i++) { const p0 = pts[i % n], p1 = pts[(i + 1) % n], mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2; i ? g.quadraticCurveTo(p0[0], p0[1], mx, my) : g.moveTo(mx, my); }
+  g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = Math.max(2, Math.min(3, r / 8)); g.stroke();
+  g.lineWidth = 1.6;
+  for (const [a0, d0, c0] of [[0.4, 0.42, 0.2], [2.6, 0.38, 0.15], [4.4, 0.5, 0.12]]) {
+    const a = a0 + rot + rng() * 0.6, d = r * d0, cr = r * c0, cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d;
+    g.beginPath(); g.arc(cx, cy, cr, 0, TAU); g.stroke();
+    g.beginPath(); g.arc(cx + cr * 0.15, cy + cr * 0.15, cr * 0.6, -0.2, 1.8); g.stroke();
+  }
+}
+// baddies: a grumpy saucer, a round blob alien with an antenna, and the big Chonker
+function drawFoe(g, x, y, kind, t, k = 1, hurt = 0) {
+  g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (hurt > 0) g.translate(Math.sin(t * 90) * 2, 0);
+  const eyes = (ey, s, ouch) => {
+    if (ouch) { g.lineWidth = 1.8; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 7 * s, ey - 2.5 * s); g.lineTo(d * 3 * s, ey); g.lineTo(d * 7 * s, ey + 2.5 * s); g.stroke(); } }
+    else for (const ex of [-5 * s, 5 * s]) { g.beginPath(); g.ellipse(ex, ey, 1.9 * s, 2.3 * s, 0, 0, TAU); g.fillStyle = INK; g.fill(); }
+    g.lineWidth = 1.8; g.beginPath(); g.moveTo(-8 * s, ey - 6 * s); g.lineTo(-2.5 * s, ey - 3.5 * s); g.moveTo(8 * s, ey - 6 * s); g.lineTo(2.5 * s, ey - 3.5 * s); g.stroke();
+    g.beginPath(); g.moveTo(-3 * s, ey + 5.5 * s); g.quadraticCurveTo(0, ey + 3 * s, 3 * s, ey + 5.5 * s); g.stroke(); };
+  if (kind === 'saucer') {
+    g.beginPath(); g.ellipse(0, 4, 26, 9, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.stroke();
+    g.beginPath(); g.arc(0, 1, 14, Math.PI, 0); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.8; g.stroke();
+    eyes(-6, 0.9, hurt > 0);
+    g.lineWidth = 1.6; for (let i = -2; i <= 2; i++) { const on = (Math.floor(t * 6) + i + 10) % 2 === 0; g.beginPath(); g.arc(i * 9, 8, 1.8, 0, TAU); if (on) { g.fillStyle = INK; g.fill(); } else g.stroke(); }
+  } else if (kind === 'blob') {
+    const sq = 1 + Math.sin(t * 5) * 0.05;
+    g.lineWidth = 2; g.beginPath(); g.moveTo(0, -18); g.quadraticCurveTo(4, -26, 2, -31); g.stroke(); g.beginPath(); g.arc(2, -33, 3, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke();
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 14, 8); g.quadraticCurveTo(s * 24, 12 + Math.sin(t * 6 + s) * 4, s * 22, 20); g.lineWidth = 2.4; g.stroke(); }
+    g.beginPath(); g.ellipse(0, 0, 19 / sq, 19 * sq, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.stroke();
+    eyes(-2, 1, hurt > 0);
+  } else {                                              // Chonker: a big round grump with two cannons and a mohawk of spikes
+    for (const s of [-1, 1]) { g.beginPath(); g.rect(s * 26 - 5, 18, 10, 18); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.6; g.stroke(); g.beginPath(); g.moveTo(s * 26 - 7, 36); g.lineTo(s * 26 + 7, 36); g.lineWidth = 3; g.stroke(); }
+    g.lineWidth = 2.6; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 9 - 4, -36 + Math.abs(i) * 4); g.lineTo(i * 9, -48 + Math.abs(i) * 5); g.lineTo(i * 9 + 4, -36 + Math.abs(i) * 4); g.fillStyle = '#fff'; g.fill(); g.stroke(); }
+    g.beginPath(); g.ellipse(0, 0, 40, 38, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3.4; g.stroke();
+    g.lineWidth = 1.8; g.beginPath(); g.arc(0, 0, 30, 0.3, Math.PI - 0.3); g.stroke();
+    eyes(-6, 1.7, hurt > 0);
+  }
+  g.restore();
+}
+
+// ---------- The level: zones of open space and planet canyons, built a little ahead ----------
+// world: x across (0 = middle of the screen), y up. The view scrolls up at cam.v.
+let zones = [], genY = 0, zoneN = 0, rocks = [], foes = [];
+const FAR = 1100;
+function addZone() {
+  const y0 = genY, prog = clamp(y0 / 30000, 0, 1);
+  if (zoneN % 2 === 0) {                                // open space with asteroids
+    const len = zoneN === 0 ? 1700 : 1500 + rnd() * 900;
+    zones.push({ type:'space', y0, y1: y0 + len });
+    const n = Math.round(len / 150 * DIFF.rocks * (0.7 + 0.6 * prog));
+    for (let i = 0; i < n; i++) { const y = y0 + (zoneN === 0 ? 650 : 120) + rnd() * (len - (zoneN === 0 ? 700 : 200)), r = 14 + rnd() * (22 + 14 * prog);
+      rocks.push({ x: (rnd() - 0.5) * 760, y, r, hp: Math.ceil(r / 12), spin: (rnd() - 0.5) * 1.2, rot: rnd() * TAU, vx: (rnd() - 0.5) * 16, seed: Math.floor(rnd() * 1e6) }); }
+    genY += len;
+  } else {                                              // a planet canyon (v7.0): long winding ravines and forks with two paths
+    const P = 320 + rnd() * 160, A = 60 + rnd() * 40, ph = rnd() * TAU, sq = [];
+    const feats = ['ravine'];
+    if (zoneN > 1 && rnd() < 0.5 + 0.3 * prog) feats.push('fork');
+    if (zoneN > 1 && rnd() < 0.3 * prog) feats.push('ravine');
+    if (feats.length > 1 && rnd() < 0.5) feats.reverse();
+    let cur = y0 + 800;
+    for (const kind of feats) {
+      if (kind === 'ravine') { const L = 900 + rnd() * 600;          // a long, narrow, wiggly ravine
+        sq.push({ type: 'ravine', y: cur, len: L, hw: lerp(DIFF.squeeze + 22, DIFF.squeeze, prog), A: 45 + rnd() * 25, P: 160 + rnd() * 40, ph: rnd() * TAU }); cur += L + 700; }
+      else { const L = 1200 + rnd() * 400;                            // the canyon opens up round a rock island: pick a side
+        sq.push({ type: 'fork', y: cur, len: L, hw: 205, iw: 55 + rnd() * 20, ic: (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 22) }); cur += L + 700; }
+    }
+    const len = Math.max(2200, cur - y0 + 700);         // room for the last feature to blend out before the canyon opens up
+    zones.push({ type:'planet', y0, y1: y0 + len, P, A, ph, sq, hw: 175 + rnd() * 40, theme: Math.floor(zoneN / 2) % THEMES.length });   // v9.0: planet k is followed by boss k, so it wears that boss's theme
+    genY += len;
+  }
+  const isPlanet = zones[zones.length - 1].type === 'planet';
+  // baddies: little waves all the way up
+  const z = zones[zones.length - 1];
+  for (let y = z.y0 + (zoneN === 0 ? 500 : 250); y < z.y1 - 150; y += (360 + rnd() * 300) / DIFF.foes) {
+    const nw = 1 + Math.floor(rnd() * (1.6 + 1.6 * prog)), chonk = prog > 0.12 && rnd() < 0.08 + 0.18 * prog;
+    if (chonk) { foes.push(makeFoe('chonk', (rnd() - 0.5) * 120, y + 40)); continue; }
+    const kind = zoneN === 0 && y < 900 ? 'blob' : rnd() < 0.5 ? 'saucer' : 'blob';
+    for (let i = 0; i < nw; i++) foes.push(makeFoe(kind, (i - (nw - 1) / 2) * 70 + (rnd() - 0.5) * 120, y + i * 26));
+  }
+  if (isPlanet) { zones.push({ type:'boss', y0: genY, y1: genY + 900 }); genY += 900; }   // v2.0: a boss waits at the end of every planet
+  zoneN++;
+}
+function makeFoe(kind, x, y) {
+  const hpBase = { blob: 1, saucer: 2, chonk: 10 }[kind], prog = clamp(y / 30000, 0, 1);
+  return { kind, x0: x, x, y, ph: rnd() * TAU, hp: Math.max(1, Math.round(hpBase * DIFF.hp * (1 + prog * 0.8))), fireT: 1 + rnd() * 2, hurt: 0, r: kind === 'chonk' ? 40 : 22, seed: Math.floor(rnd() * 1e6) };
+}
+function zoneAt(y) { for (const z of zones) if (y >= z.y0 && y < z.y1) return z; return null; }
+// the canyon walls at height y: [left edge, right edge, how built-up they are (0 = open space, 1 = full canyon)]
+function walls(y) {
+  const z = zoneAt(y);
+  if (!z || z.type !== 'planet') return [-FAR * 3, FAR * 3, 0];
+  const k = ease((y - z.y0) / 600) * (1 - ease((y - (z.y1 - 600)) / 600));
+  let c = z.A * Math.sin((y - z.y0) / z.P + z.ph), hw = z.hw + 16 * Math.sin(y / 150);
+  for (const q of z.sq) {
+    const s = ease((y - q.y) / 650) * (1 - ease((y - (q.y + q.len)) / 650)); if (!s) continue;   // long, gentle blend in and out
+    if (q.type === 'fork') { hw = lerp(hw, q.hw, s); c *= 1 - s; }                                                     // wide and straight round the island
+    else { hw = lerp(hw, q.hw + 8 * Math.sin((y - q.y) / 110), s); c += s * q.A * Math.sin((y - q.y) / q.P + q.ph); }   // narrow, with an extra wiggle on top of the canyon's own curve
+  }
+  return [lerp(-FAR, c - hw, k), lerp(FAR, c + hw, k), k];
+}
+// the rock island in the middle of a fork at height y: [left edge, right edge], or null
+function island(y) {
+  const z = zoneAt(y); if (!z || z.type !== 'planet') return null;
+  for (const q of z.sq) if (q.type === 'fork' && y > q.y + 320 && y < q.y + q.len - 320) {
+    const e = Math.min(1, Math.sqrt(Math.min(y - q.y - 320, q.y + q.len - 320 - y) / 260));   // rounded ends
+    const iw = (q.iw + 5 * Math.sin(y / 70)) * e; if (iw < 2) return null;
+    return [q.ic - iw, q.ic + iw];
+  }
+  return null;
+}
+function gen() {
+  while (genY < cam.y + 2600) addZone();
+  const low = cam.y - 900;
+  if (zones.length > 2 && zones[0].y1 < low) zones.shift();
+  rocks = rocks.filter(r => r.y > low && !r.gone); foes = foes.filter(f => f.y > low && !f.gone);
+}
+
+// ---------- Game state ----------
+let boss = null, bossN = 0;
+let state = 'start', time = 0, cam, ship, bullets, ebullets, pops, toasts, zaps, puffs, beam;
+let score = 0, popped = 0, bestNow = 0, bestAtStart = 0, newBest = false, nextMilestone = 500, lastZone = '', deathT = 0, countT = 0;
+const input = { mx: 0, my: 0, fire: false, rocket: false };
+let rockets = [];
+function resetGame() {
+  zones = []; rocks = []; foes = []; genY = 0; zoneN = 0;
+  cam = { y: 0, v: DIFF.v0, t: 0, shake: 0, hold: 1 };
+  boss = null; bossN = 0;
+  ship = { x: 0, dy: 0, vx: 0, vy: 0, tilt: 0, hp: MAX_HP, inv: 0, fireT: 0, droneT: 0, xp: 0, level: 1, got: [], bubble: true, bubbleT: 0, hurtT: 0, mineT: [0, 0, 0], rocketT: [0, 0], rocketNext: 0 };
+  bullets = []; ebullets = []; pops = []; toasts = []; zaps = []; puffs = []; beam = null; rockets = [];
+  score = 0; popped = 0; newBest = false; nextMilestone = 500; lastZone = ''; deathT = 0;
+  bestNow = bestAtStart = loadBest(diffKey);
+  gen();
+}
+const gear = () => gearFor(ship.got);
+const shipSize = () => gear().chonky ? CHONKY_K : 1;
+const shipSpeed = () => [340, 420, 500][gear().zoom];
+const shipY = () => cam.y + ship.dy;
+
+// ---------- Update ----------
+function update(dt) {
+  if (state === 'count') { countT -= dt; if (countT <= 0) { state = 'play'; toast('Go!'); } return; }
+  if (state === 'dying') { deathT += dt; ship.spin = (ship.spin || 0) + dt * 9; ship.dy -= 120 * dt; tickFx(dt); return; }
+  if (state !== 'play') return;
+  const s = scale(), G = gear();
+  cam.hold = boss ? Math.max(0, cam.hold - dt * 0.9) : Math.min(1, cam.hold + dt * 0.5);   // the scroll stops for a boss fight
+  cam.t += dt * cam.hold; cam.v = Math.min(DIFF.vmax, DIFF.v0 + DIFF.ramp * cam.t) * cam.hold; cam.y += cam.v * dt;
+  gen();
+  if (!boss) { const bz = zoneAt(cam.y + 200); if (bz && bz.type === 'boss' && !bz.done) { bz.done = true; spawnBoss(); } }
+  // ---- fly ----
+  let mx = input.mx, my = input.my;
+  const kx = keyDir(); if (kx[0] || kx[1]) { mx = kx[0]; my = kx[1]; }
+  const sp = shipSpeed();
+  ship.vx += (mx * sp - ship.vx) * Math.min(1, dt * 10); ship.vy += (my * sp - ship.vy) * Math.min(1, dt * 10);
+  ship.x += ship.vx * dt; ship.dy += ship.vy * dt;
+  const base = shipLine(), halfW = W / 2 / s;
+  ship.x = clamp(ship.x, -halfW + 30, halfW - 30);
+  ship.dy = clamp(ship.dy, -(H - base) / s + 46 + padTop(s), base / s - 140);
+  ship.tilt += (clamp(ship.vx / sp, -1, 1) * 0.26 - ship.tilt) * Math.min(1, dt * 8);
+  ship.inv = Math.max(0, ship.inv - dt); ship.hurtT = Math.max(0, ship.hurtT - dt);
+  if (G.shield && !ship.bubble) { ship.bubbleT -= dt; if (ship.bubbleT <= 0) { ship.bubble = true; ship.bubbleHits = G.shield > 1 ? 2 : 1; pop2(ship.x, shipY(), 'shield!', true); } }
+  // ---- canyon walls ----
+  const sy = shipY(), sz = shipSize();
+  for (const [dy, hw] of [[26, 8], [0, 17], [-16, 28]]) {
+    const [l, r, k] = walls(sy + dy * sz), w = hw * sz;
+    if (ship.x - w < l) { ship.x = l + w; ship.vx = Math.max(ship.vx, 0); if (k > 0.98) hurt('wall'); }
+    if (ship.x + w > r) { ship.x = r - w; ship.vx = Math.min(ship.vx, 0); if (k > 0.98) hurt('wall'); }
+    const isl = island(sy + dy * sz);
+    if (isl && ship.x + w > isl[0] && ship.x - w < isl[1]) {
+      if (ship.x < (isl[0] + isl[1]) / 2) { ship.x = isl[0] - w; ship.vx = Math.min(ship.vx, 0); } else { ship.x = isl[1] + w; ship.vx = Math.max(ship.vx, 0); }
+      hurt('wall');
+    }
+  }
+  // ---- shoot ----
+  const firing = input.fire || keyFire();
+  ship.fireT -= dt;
+  const nose = sy + 36 * sz;
+  if (firing && ship.fireT <= 0) {
+    ship.fireT = G.speedy ? 0.085 : 0.17;            // Speedy Pew: twice as many pews
+    const P = G.superpew ? 2 : 1, sup = !!G.superpew;   // Super Pew: every pew hits twice as hard
+    if (G.twin) for (const s2 of [-1, 1]) {             // shots leave the tips of the wing cannons, the way they point (v5.2)
+      const a = G.triple ? s2 * WING_A : 0;
+      bullets.push({ x: ship.x + (s2 * wingX(G) + Math.sin(a) * GUN_L) * sz, y: sy - (WING_Y - Math.cos(a) * GUN_L) * sz, vx: Math.sin(a) * 640, vy: Math.cos(a) * 640, d: P, sup });
+    }
+    if (G.triple) bullets.push({ x: ship.x, y: sy + 42 * sz, vx: 0, vy: 640, d: P, sup });   // and the nose cannon
+    else if (!G.twin) bullets.push({ x: ship.x, y: nose, vx: 0, vy: 640, d: P, sup });   // no cannons yet: one shot from the nose
+  }
+  beam = null;
+  if (G.laser && firing) {                              // Mega Laser: a beam up to the first wall it meets
+    const bx = ship.x; let top = nose + 900;
+    for (let y = nose + 12 * sz; y < nose + 900; y += 10) { const [l, r] = walls(y); if (bx < l || bx > r) { top = y; break; } }
+    beam = { x: bx, y0: nose + 14 * sz, y1: top };
+    const dps = 7 * dt;
+    for (const f of foes) if (!f.gone && f.y > beam.y0 && f.y < top + f.r && Math.abs(f.x - bx) < f.r + 6) damageFoe(f, dps);
+    for (const r of rocks) if (!r.gone && r.y > beam.y0 && r.y < top + r.r && Math.abs(r.x - bx) < r.r + 6) damageRock(r, dps);
+    if (boss && boss.y > beam.y0 && Math.abs(boss.x - bx) < BOSSES[boss.kind].w) damageBoss(dps);
+  }
+  // Homing Rocket: reload, launch, fly
+  for (let i = 0; i < 2; i++) ship.rocketT[i] = Math.max(0, ship.rocketT[i] - dt);
+  if (input.rocket) { input.rocket = false; launchRockets(); }
+  updateRockets(dt);
+  // drone buddies
+  if (G.drone) {
+    ship.droneT -= dt;
+    if (firing && ship.droneT <= 0) {                   // drones only shoot while you're pewing
+      ship.droneT = G.zappy ? 0.45 : 0.36;
+      for (const d of dronePos()) {
+        if (G.zappy) {                                  // zap the nearest baddie on screen (or a rock)
+          let best = null, bd = 520;
+          for (const f of foes) if (!f.gone && onScreen(f.y)) { const dd = Math.hypot(f.x - d[0], f.y - d[1]); if (dd < bd) { bd = dd; best = f; } }
+          if (!best && boss && onScreen(boss.y)) best = boss;
+          if (!best) for (const r of rocks) if (!r.gone && onScreen(r.y)) { const dd = Math.hypot(r.x - d[0], r.y - d[1]); if (dd < bd) { bd = dd; best = r; } }
+          if (best) { zaps.push({ x0: d[0], y0: d[1], x1: best.x, y1: best.y, t: 0, seed: Math.random() * 1e5 }); const P = G.superpew ? 2 : 1; best === boss ? damageBoss(P) : best.kind ? damageFoe(best, P) : damageRock(best, P); }
+        } else bullets.push({ x: d[0], y: d[1] + 10, vx: 0, vy: 600, d: G.superpew ? 2 : 1, small: true, sup: !!G.superpew });
+      }
+    }
+  }
+  bullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+  bullets = bullets.filter(b => { if (b.y > cam.y + 1400 || b.hit) return false; const [l, r] = walls(b.y), isl = island(b.y); if (b.x < l || b.x > r || (isl && b.x > isl[0] && b.x < isl[1])) { spark(b.x, b.y); return false; } return true; });
+  // ---- baddies ----
+  for (const f of foes) {
+    if (f.gone) continue;
+    const near = f.y < cam.y + base / s + 60;           // only start moving once they're nearly on screen
+    f.hurt = Math.max(0, f.hurt - dt);
+    if (near) {
+      f.t = (f.t || 0) + dt;
+      if (f.kind === 'saucer') { f.x = f.x0 + Math.sin(f.ph + f.t * 1.6) * 80; f.y -= 25 * dt; }
+      else if (f.kind === 'blob') { f.x0 += clamp(ship.x - f.x0, -1, 1) * 38 * dt; f.x = f.x0 + Math.sin(f.ph + f.t * 2.4) * 18; f.y -= 55 * dt; }
+      else { f.x = f.x0 + Math.sin(f.ph + f.t * 0.7) * 60; f.y += cam.v * dt * (f.t < 3 ? 0.55 : 0.8); }     // Chonkers hang about at the top of the screen
+      const [l, r] = walls(f.y); f.x = clamp(f.x, l + f.r + 6, r - f.r - 6);
+      const isl = island(f.y); if (isl && f.x + f.r > isl[0] && f.x - f.r < isl[1]) f.x = f.x < (isl[0] + isl[1]) / 2 ? isl[0] - f.r - 4 : isl[1] + f.r + 4;
+      if ((f.kind === 'saucer' || f.kind === 'chonk') && onScreen(f.y) && f.y > sy + 120) {
+        f.fireT -= dt * DIFF.shots;
+        if (f.fireT <= 0) {
+          if (f.kind === 'saucer') { f.fireT = 2.6 + rnd() * 1.6; const dx = ship.x - f.x, dy = sy - f.y, d = Math.hypot(dx, dy) || 1; ebullets.push({ x: f.x, y: f.y - 8, vx: dx / d * 170, vy: dy / d * 170 - cam.v * 0.2 }); }
+          else { f.fireT = 1.8; for (const a of [-0.35, 0, 0.35]) for (const s2 of [-1, 1]) ebullets.push({ x: f.x + s2 * 26, y: f.y - 36, vx: Math.sin(a) * 150, vy: -Math.cos(a) * 150 }); }
+        }
+      }
+    }
+  }
+  if (boss) updateBoss(dt, s, base, sy);
+  ebullets.forEach(b => {
+    if (b.rocket) {                                   // Meanie Me's rockets: slow, turn gently towards you, can be shot down
+      b.t += dt; const want = Math.atan2(ship.x - b.x, sy - b.y), a = Math.atan2(b.vx, b.vy); let d = want - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+      const na = a + clamp(d, -1.4 * dt, 1.4 * dt), sp = 135; b.vx = Math.sin(na) * sp; b.vy = Math.cos(na) * sp; if (b.t > 6) b.gone = true;
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.yarn) { b.t += dt; b.spin += dt * b.vx / 20; const hw = W / 2 / s - b.r; if (Math.abs(b.x) > hw) { b.x = Math.sign(b.x) * hw; b.vx = -b.vx; } if (b.t > 9) b.gone = true; }
+  });
+  ebullets = ebullets.filter(b => { if (b.gone || b.y < cam.y - (H - base) / s - 60 || b.y > cam.y + 1500) return false; if (b.yarn || b.rocket) return true; const [l, r] = walls(b.y), isl = island(b.y); return b.x > l && b.x < r && !(isl && b.x > isl[0] && b.x < isl[1]); });
+  rocks.forEach(r => { r.rot += r.spin * dt; r.x += r.vx * dt; });
+  // ---- hits ----
+  for (const b of bullets) {
+    if (b.hit) continue;
+    let big = null; for (const e of ebullets) if ((e.yarn || e.rocket) && !e.gone && Math.hypot(b.x - e.x, b.y - e.y) < (e.r || 10) + 5) { big = e; break; }
+    if (big) { b.hit = true; spark(b.x, b.y); big.hp -= b.d; if (big.hp <= 0) { big.gone = true; boom(big.x, big.y, big.r || 12); addScore(big.yarn ? 40 : 25); pop2(big.x, big.y, big.yarn ? '+40' : '+25'); } continue; }
+    if (boss && bossHit(b.x, b.y, 4)) { b.hit = true; damageBoss(b.d); spark(b.x, b.y); continue; }
+    for (const f of foes) if (!f.gone && Math.abs(b.x - f.x) < f.r + 4 && Math.abs(b.y - f.y) < f.r + 6) { b.hit = true; damageFoe(f, b.d); spark(b.x, b.y); break; }
+    if (b.hit) continue;
+    for (const r of rocks) if (!r.gone && Math.hypot(b.x - r.x, b.y - r.y) < r.r + 4) { b.hit = true; damageRock(r, b.d); spark(b.x, b.y); break; }
+  }
+  const sr = 17 * sz;
+  for (const f of foes) if (!f.gone && Math.hypot(f.x - ship.x, f.y - sy) < f.r * 0.8 + sr) {
+    if (f.kind !== 'chonk') killFoe(f, true); hurt('foe');
+  }
+  for (const r of rocks) if (!r.gone && Math.hypot(r.x - ship.x, r.y - sy) < r.r * 0.85 + sr) {
+    killRock(r, true); hurt('rock');
+  }
+  for (let i = 0; i < 3; i++) ship.mineT[i] = Math.max(0, ship.mineT[i] - dt);
+  for (let i = 0; i < G.mines; i++) {                   // Torpedo Mines: each one bonks one thing, pops, then grows back
+    if (ship.mineT[i] > 0) continue;
+    const a = mineAngle(time, i, G.mines), mx = ship.x + Math.cos(a) * MINE_R * sz, my = sy - Math.sin(a) * MINE_R * sz;
+    let hit = false;
+    xpMult = MINE_XP_MULT;                               // anything a mine finishes off gives double XP
+    for (const f of foes) if (!f.gone && Math.hypot(f.x - mx, f.y - my) < f.r * 0.8 + 9) { if (f.kind === 'chonk') damageFoe(f, 4); else killFoe(f); hit = true; break; }
+    if (!hit) for (const r of rocks) if (!r.gone && Math.hypot(r.x - mx, r.y - my) < r.r * 0.85 + 9) { killRock(r); hit = true; break; }
+    xpMult = 1;
+    if (!hit) for (const b of ebullets) if (!b.gone && Math.hypot(b.x - mx, b.y - my) < 22 + (b.r || 0)) { b.gone = true; hit = true; ship.xp += XP_MINE_SHOT; pop2(mx, my + 24, '+1 xp', true); break; }   // v11.5: grabs shots from a bit further away (was 14)
+    if (!hit && boss && !boss.in && bossHit(mx, my, 6)) { damageBoss(4); hit = true; }
+    if (hit) { ship.mineT[i] = MINE_REGROW; boom(mx, my, 12); pop2(mx, my + 44, 'bonk!', true); }
+  }
+  if (boss && (bossHit(ship.x, sy, sr * 0.8) || strikeHurts(ship.x))) hurt('boss');
+  for (const b of ebullets) if (!b.gone && Math.hypot(b.x - ship.x, b.y - sy) < (b.r || 6) + sr * 0.85) { b.gone = true; if (b.yarn || b.rocket) boom(b.x, b.y, b.r || 12); hurt('shot'); }
+  ebullets = ebullets.filter(b => !b.gone);
+  // ---- distance, zones, level ups ----
+  const m = Math.floor(cam.y / UNIT_M);
+  if (m >= nextMilestone) { toast(`${nextMilestone.toLocaleString()} m!`); nextMilestone += 500; }
+  const z = walls(sy + 500), zt = island(sy + 500) ? 'fork' : z[2] > 0.5 ? (z[1] - z[0] < 230 ? 'squeeze' : 'planet') : 'space';
+  if (zt !== lastZone) { if (zt === 'planet' && lastZone === 'space') toast(planetName(sy + 500)); if (zt === 'squeeze') toast('Wiggly ravine!'); if (zt === 'fork') toast('Pick a path!'); if (zt === 'space' && lastZone === 'planet') toast('Open space!'); lastZone = zt; }
+  tickFx(dt);
+  if (state === 'play' && ship.xp >= xpNeed(ship.level + 1)) levelUp();
+}
+// ---------- Bosses (v2.0): one at the end of every planet, taking turns ----------
+// top = how far its drawing reaches above its middle, span = its full half-width (so it hovers just under the HUD), w = half-width the Mega Laser can hit
+const BOSSES = {
+  mama:  { name:'Mama Saucer', hp:140, pts:1000, xp:12, top:90, w:110, span:124 },
+  robo:  { name:'Robo Grump',  hp:150, pts:1200, xp:13, top:82, w:62, span:112 },
+  brain: { name:'Big Brain',   hp:150, pts:1300, xp:14, top:58,  w:80, span:94 },
+  pod:   { name:'Battle Pod',  hp:160, pts:1500, xp:15, top:82,  w:100, span:126 },
+  blob:  { name:'Mega Blob',   hp:170, pts:1700, xp:16, top:116, w:66, span:122 },
+  kitty: { name:'Cosmo Kitty', hp:180, pts:1900, xp:17, top:136, w:76, span:118 },   // v11.0
+  meanie:{ name:'Meanie Me',   hp:200, pts:2200, xp:18, top:128, w:70, span:150 },   // v11.0: always last in the loop
+};
+const BOSS_ORDER = ['mama', 'robo', 'brain', 'pod', 'blob', 'kitty', 'meanie'];
+function spawnBoss() {
+  const kind = BOSS_ORDER[bossN++ % BOSS_ORDER.length], B = BOSSES[kind], prog = clamp(cam.y / 30000, 0, 1);
+  const hp = Math.round(B.hp * DIFF.hp * (1 + prog * 0.8));
+  boss = { kind, gear: kind === 'meanie' ? Object.assign({}, gear()) : null, name: B.name, x: 0, y: cam.y + shipLine() / scale() + 260, hp, max: hp, t: 0, fireT: 2.2, attT: 4, attack: 0, hurt: 0, in: true, lock: 0, alt: 1, strike: null };
+  toast(`Uh oh! ${B.name}!`);
+}
+// where the boss's body is (world units, y up): bullets hit it, and bumping it hurts
+function bossHit(x, y, p) {
+  const dx = x - boss.x, dy = y - boss.y;
+  switch (boss.kind) {
+    case 'mama':  return (dx / (124 + p)) ** 2 + (dy / (34 + p)) ** 2 < 1 || (dx / (58 + p)) ** 2 + ((dy - 20) / (52 + p)) ** 2 < 1;
+    case 'robo':  return Math.abs(dx) < 62 + p && dy > -44 - p && dy < 50 + p;
+    case 'brain': return Math.abs(dx) < 82 + p && dy > -62 - p && dy < 50 + p;
+    case 'pod':   return (Math.abs(dx) < 46 + p && dy > -40 - p && dy < 60 + p) || (Math.abs(dx) < 120 + p && dy > -38 - p && dy < 20 + p);
+    case 'kitty': return (dx / (72 + p)) ** 2 + ((dy - 4) / (72 + p)) ** 2 < 1;
+    case 'meanie': { const ck = boss.gear && boss.gear.chonky ? CHONKY_K : 1; if (boss.shieldHp > 0) return Math.hypot(dx, dy) < 100 * ck + p; return (dx / ((boss.gear && boss.gear.twin ? 72 : 46) * ck + p)) ** 2 + (dy / (78 * ck + p)) ** 2 < 1; }
+    default:      return (dx / (66 + p)) ** 2 + ((dy + 10) / (60 + p)) ** 2 < 1;
+  }
+}
+// laser beams and zaps: a dashed warning line first, then the real thing
+const strikeHurts = x => boss && boss.strike && boss.strike.warn <= 0 && Math.abs(x - boss.strike.x) < (boss.strike.kind === 'laser' ? 16 : 14);
+function aimed(b, ox, oy, sy, n, spread, speed) {     // n bubbles fanned around the line to the ship
+  const a0 = Math.atan2(ship.x - ox, -(sy - oy));
+  for (let i = 0; i < n; i++) { const a = a0 + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); ebullets.push({ x: ox, y: oy, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed }); }
+}
+// v11.3: bosses glide to where their weave wants them (never faster than 160/s), so nothing can make them pop sideways
+// Meanie Me's rocket docks: just outside its drone on that side, like yours (boss units, ×2.2-ish)
+const MEANIE_RELOAD = 4;
+function meanieDock(G, s) { return (G.drone > 1 || (G.drone === 1 && s > 0)) ? 166 : 96; }
+function weave(b, target, dt) { b.x += clamp(target - b.x, -160 * dt, 160 * dt); }
+function updateBoss(dt, s, base, sy) {
+  const b = boss, halfW = W / 2 / s, top = cam.y + base / s, B = BOSSES[b.kind];
+  b.hurt = Math.max(0, b.hurt - dt);
+  const hud = (SAFE.t + 12 + (W < 420 || H < 420 ? 98 : 112) + 26) / s;   // keep clear of the score, hearts and boss health bar
+  const ty = top - hud - B.top;
+  b.y += (ty - b.y) * Math.min(1, dt * 1.5);             // glides down into view, then hovers
+  if (b.in) { if (b.y - ty < 12) b.in = false; else return; }
+  b.t += dt;                                             // v11.2: its clock only starts once it has arrived, so it starts weaving from the middle instead of jumping sideways
+  b.attack = Math.max(0, b.attack - dt); b.lock = Math.max(0, b.lock - dt);
+  if (b.strike) { const st = b.strike; if (st.warn > 0) st.warn -= dt; else { st.on -= dt; if (st.on <= 0) b.strike = null; } }
+  const range = r => Math.max(0, Math.min(r, halfW - B.span - 12));   // span = its full half-width, arms and eye stalks included
+  b.fireT -= dt * DIFF.shots; b.attT -= dt;
+  if (b.kind === 'mama') {                               // weaves, bubble fans, drops blobs
+    weave(b, Math.sin(b.t * 0.6) * range(150), dt);
+    if (b.fireT <= 0) { b.fireT = 2.4; for (let i = -2; i <= 2; i++) { const a = i * 0.24; ebullets.push({ x: b.x + i * 18, y: b.y - 30, vx: Math.sin(a) * 150, vy: -Math.cos(a) * 150 }); } }
+    if (b.attT <= 0) { b.attT = 4.5; b.attack = 0.7; for (const o of [-60, 60]) { const f = makeFoe('blob', b.x + o, b.y - 40); f.hp = Math.min(f.hp, 2); foes.push(f); } }
+  } else if (b.kind === 'robo') {                        // claw shots; stops to fire its laser eye straight down
+    if (b.lock <= 0) { b.mt = (b.mt || 0) + dt; weave(b, Math.sin(b.mt * 0.5) * range(140), dt); }   // its weave pauses while the laser fires, then carries on from the same spot
+    if (b.fireT <= 0 && b.lock <= 0) { b.fireT = 2.2; for (const o of [-90, 90]) aimed(b, b.x + o, b.y - 62, sy, 1, 0, 160); }
+    if (b.attT <= 0) { b.attT = 5; b.lock = 1.8; b.strike = { kind: 'laser', x: b.x, warn: 0.9, on: 0.8 }; }
+  } else if (b.kind === 'brain') {                       // rings of bubbles, and zaps from above where you are
+    weave(b, Math.sin(b.t * 0.7) * range(130), dt);
+    if (b.fireT <= 0) { b.fireT = 2.8; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + b.t; ebullets.push({ x: b.x, y: b.y - 10, vx: Math.cos(a) * 115, vy: Math.sin(a) * 115 - 40 }); } }
+    if (b.attT <= 0 && !b.strike) { b.attT = 3.2; b.attack = 0.4; b.strike = { kind: 'zap', x: ship.x, warn: 0.8, on: 0.35 }; }
+  } else if (b.kind === 'pod') {                         // two turrets take turns aiming at you, plus a big spread volley
+    weave(b, Math.sin(b.t * 0.9) * range(120), dt);
+    if (b.fireT <= 0) { b.fireT = 0.9; b.alt = -b.alt; aimed(b, b.x + b.alt * 78, b.y - 52, sy, 1, 0, 185); }
+    if (b.attT <= 0) { b.attT = 4.5; for (let i = -3; i <= 3; i++) { const a = i * 0.2; ebullets.push({ x: b.x, y: b.y - 40, vx: Math.sin(a) * 140, vy: -Math.cos(a) * 140 }); } }
+  } else if (b.kind === 'kitty') {                      // Cosmo Kitty: paw-swipe fans, and a bouncy yarn ball you can pop
+    weave(b, Math.sin(b.t * 0.65) * range(130), dt);
+    if (b.fireT <= 0) { b.fireT = 2.3; b.alt = -(b.alt || 1); b.attack = 0.5; aimed(b, b.x + b.alt * 92, b.y - 52, sy, 3, 0.7, 150); }
+    if (b.attT <= 0) { b.attT = 7.5; ebullets.push({ yarn: true, x: b.x, y: b.y - 60, vx: (ship.x > b.x ? 1 : -1) * 130, vy: -75, r: 20, hp: 6, t: 0, spin: 0 }); }
+  } else if (b.kind === 'meanie') {                      // Meanie Me: your own build, pointed back at you (kept gentle: slow shots, slow follow)
+    const G = b.gear || {}, ck = G.chonky ? CHONKY_K : 1, k2 = 2.2 * ck;
+    b.x += clamp(ship.x - b.x, -1, 1) * Math.min(Math.abs(ship.x - b.x), 85 * dt);     // drifts after you, but much slower than you fly
+    const lim = Math.max(0, halfW - Math.max(B.span * ck, G.rocket ? meanieDock(G, -1) + 18 : 0) - 12); b.x = clamp(b.x, -lim, lim);   // keep its docked rockets on screen too
+    if (b.fireT <= 0) {                                   // your cannon pattern, upside down; Speedy Pew makes it fire more often
+      b.fireT = G.speedy ? 0.8 : 1.25; const sp = 175, pew = (x, y, a) => ebullets.push({ x, y, vx: -Math.sin(a) * sp, vy: -Math.cos(a) * sp });
+      if (G.twin) for (const s2 of [-1, 1]) { const a = G.triple ? -s2 * WING_A : 0; pew(b.x - s2 * wingX(G) * k2, b.y - (WING_Y + GUN_L) * k2, a); }
+      if (G.triple || !G.twin) pew(b.x, b.y - 46 * k2, 0);
+    }
+    if (G.drone) { b.droneT = (b.droneT || 2) - dt; if (b.droneT <= 0) { b.droneT = 2.2; for (const s2 of (G.drone > 1 ? [-1, 1] : [1])) ebullets.push({ x: b.x + s2 * 118, y: b.y - 10, vx: 0, vy: -150 }); } }
+    if (G.rocket) { b.rockT = (b.rockT ?? 5) - dt; b.rockLoad = Math.max(0, (b.rockLoad || 0) - dt);
+      if (b.rockT <= 0) { b.rockT = G.reload ? 8 : 11; b.rockLoad = MEANIE_RELOAD;              // v11.4: launches from the rockets docked beside it, which then grow back
+        for (const s2 of (G.rocket > 1 ? [-1, 1] : [1])) ebullets.push({ rocket: true, x: b.x + s2 * meanieDock(G, s2), y: b.y - 10, vx: s2 * 60, vy: -110, r: 10, hp: 2, t: 0 }); } }
+    if (G.shield) { if (b.shieldHp === undefined) b.shieldHp = b.shieldMax = G.shield > 1 ? 24 : 12; if (b.shieldHp <= 0) { b.shieldT = (b.shieldT || 10) - dt; if (b.shieldT <= 0) { b.shieldHp = b.shieldMax; b.shieldT = 10; } } }
+  } else {                                               // Mega Blob: slow bubble fans, and it splits off little blobs
+    weave(b, Math.sin(b.t * 0.45) * range(140), dt);
+    if (b.fireT <= 0) { b.fireT = 3; aimed(b, b.x, b.y - 50, sy, 5, 1.1, 110); }
+    if (b.attT <= 0) { b.attT = 4; b.attack = 0.5; for (const o of [-70, 0, 70]) { const f = makeFoe('blob', b.x + o, b.y - 50); f.hp = 1; foes.push(f); } }
+  }
+}
+function damageBoss(d) {
+  if (!boss || boss.in) return;
+  if (boss.shieldHp > 0) { boss.shieldHp -= d; boss.hurt = 0.06; if (boss.shieldHp <= 0) { boom(boss.x, boss.y, 90); pop2(boss.x, boss.y + 40, 'pop!'); } return; }   // Meanie Me's copied shield
+  boss.hp -= d; boss.hurt = 0.12;
+  if (boss.hp > 0) return;
+  const b = boss, B = BOSSES[b.kind]; boss = null;
+  for (let i = 0; i < 6; i++) boom(b.x + (rnd() - 0.5) * 160, b.y + (rnd() - 0.5) * 80, 30 + rnd() * 40);
+  cam.shake = 0.5; addScore(B.pts); ship.xp += B.xp; popped++; pop2(b.x, b.y, '+' + B.pts.toLocaleString());
+  toast(`You beat ${B.name}!`);
+}
+// v9.0: each planet matches the boss waiting at the end of it (same order as BOSS_ORDER)
+const THEMES = [
+  { boss: 'mama',  name: 'Planet Bleepbloop' },   // dome huts, parked saucers, landing lights
+  { boss: 'robo',  name: 'Planet Clank' },    // gears, bolts and pipes
+  { boss: 'brain', name: 'Planet Ponder' },   // squiggly brain folds, light bulbs, thought bubbles
+  { boss: 'pod',   name: 'Planet Pod' },        // radar dishes, little turrets, flags, hazard stripes
+  { boss: 'blob',  name: 'Planet Gloop' },    // goo drips, bubbles, baby blobs
+  { boss: 'kitty', name: 'Planet Mewmew' },   // yarn balls, fish bones, scratching posts, paw prints
+  { boss: 'meanie', name: 'Planet Uh-Oh' },   // mirror crystals, spooky hangars, grumpy flags, cracked-mirror shards
+];
+// the theme for any height: the planet you're in, or the nearest one (walls fade in and out at the edges)
+function themeAt(y) { let best = 0, d = 1e9; for (const z of zones) if (z.type === 'planet') { const dz = y < z.y0 ? z.y0 - y : y > z.y1 ? y - z.y1 : 0; if (dz < d) { d = dz; best = z.theme; } } return best; }
+function planetName(y) { return THEMES[themeAt(y)].name + ' ahead!'; }
+function onScreen(y) { const s = scale(), base = shipLine(); return y < cam.y + base / s + 10 && y > cam.y - (H - base) / s - 10; }
+function dronePos() {
+  const G = gear(), sy = shipY(), sz = shipSize(), out = [];
+  const n = G.drone === 2 ? 2 : 1;
+  for (let i = 0; i < n; i++) { const side = n === 1 ? 1 : (i ? 1 : -1), bob = Math.sin(time * 3 + i * 2) * 5;
+    out.push([ship.x + side * 50 * sz + ship.vx * -0.03, sy + 6 + bob - ship.vy * 0.03]); }
+  return out;
+}
+function damageFoe(f, d) { f.hp -= d; f.hurt = 0.15; if (f.hp <= 0) killFoe(f); }
+function killFoe(f, crash) {
+  if (f.gone) return; f.gone = true;
+  const pts = { blob: 30, saucer: 50, chonk: 300 }[f.kind], xp = { blob: 1, saucer: 2, chonk: 8 }[f.kind];
+  boom(f.x, f.y, f.r);
+  if (!crash) { addScore(pts); ship.xp += xp * xpMult; popped++; pop2(f.x, f.y, '+' + pts); }
+}
+function damageRock(r, d) { r.hp -= d; if (r.hp <= 0) killRock(r); }
+function killRock(r, crash) {
+  if (r.gone) return; r.gone = true; boom(r.x, r.y, r.r);
+  if (r.r > 30) for (let i = 0; i < 2; i++) rocks.push({ x: r.x + (i ? 14 : -14), y: r.y, r: r.r * 0.45, hp: 1, spin: (i ? 1 : -1) * 1.5, rot: 0, vx: (i ? 1 : -1) * 70, seed: r.seed + i + 1 });   // big rocks crumble into bits
+  if (!crash) { addScore(10); ship.xp += 0.25 * xpMult; pop2(r.x, r.y, '+10', true); }
+}
+function hurt(what) {
+  if (ship.inv > 0 || state !== 'play') return;
+  const G = gear();
+  if (G.shield && ship.bubble) {
+    ship.xp += XP_SHIELD_BLOCK;                         // v11.6: a block earns XP
+    if (G.shield > 1) shieldBlast(ship.x, shipY());
+    if (G.shield > 1 && (ship.bubbleHits ?? 2) > 1) { ship.bubbleHits = 1; ship.inv = 1; boom(ship.x, shipY(), 24); pop2(ship.x, shipY() + 50, 'crack! +5 xp'); return; }   // v11.5: Super Awesome Shield takes 2 hits
+    ship.bubble = false; ship.bubbleT = G.shield > 1 ? 6 : 8; ship.inv = 1; boom(ship.x, shipY(), 40); pop2(ship.x, shipY() + 50, 'pop! +5 xp'); return; }   // v11.5: Awesome Shield grows back in 8 s (was 12)
+  ship.hp--; ship.inv = 1.6; ship.hurtT = 0.3; cam.shake = 0.35;
+  pop2(ship.x, shipY() + 50, what === 'wall' ? 'bonk!' : 'ouch!');
+  if (ship.hp <= 0) die(what);
+}
+function boom(x, y, r) { puffs.push({ x, y, r, t: 0 }); }
+// v11.7: Super Awesome Shield hits back: every crack or pop sends out a blast that pops shots and bonks baddies, rocks and bosses nearby
+const BLAST_R = 150;
+function shieldBlast(x, y) {
+  puffs.push({ x, y, r: BLAST_R, t: 0, wave: true }); cam.shake = Math.max(cam.shake, 0.25);
+  ebullets.forEach(b => { if (!b.gone && Math.hypot(b.x - x, b.y - y) < BLAST_R + (b.r || 0)) { b.gone = true; spark(b.x, b.y); } });
+  for (const f of foes) if (!f.gone && Math.hypot(f.x - x, f.y - y) < BLAST_R + f.r * 0.5) { if (f.kind === 'chonk') damageFoe(f, 6); else killFoe(f); }
+  for (const r of rocks) if (!r.gone && Math.hypot(r.x - x, r.y - y) < BLAST_R + r.r * 0.5) killRock(r);
+  if (boss && !boss.in && bossHit(x, y, BLAST_R * 0.6)) damageBoss(8);
+}
+function spark(x, y) { puffs.push({ x, y, r: 0, t: 0, small: true }); }
+function pop2(x, y, text, small) { pops.push({ x, y, text, small, t: 0 }); }
+function toast(text) { toasts.push({ text, life: 2, max: 2 }); }
+function tickFx(dt) {
+  puffs.forEach(p => p.t += dt); puffs = puffs.filter(p => p.t < (p.small ? 0.25 : p.wave ? 0.5 : 0.4));
+  pops.forEach(p => p.t += dt); pops = pops.filter(p => p.t < 0.9);
+  zaps.forEach(z => z.t += dt); zaps = zaps.filter(z => z.t < 0.14);
+  toasts.forEach(t => t.life -= dt); toasts = toasts.filter(t => t.life > 0);
+  cam.shake = Math.max(0, cam.shake - dt);
+}
+
+// ---------- Score & best ----------
+function loadBest(k) { try { return parseInt(localStorage.getItem('space1_best_' + k), 10) || 0; } catch (_) { return 0; } }
+function saveBest() { if (score >= bestNow && score > 0) try { localStorage.setItem('space1_best_' + diffKey, String(score)); } catch (_) {} }
+function addScore(n) { score += n; if (score > bestNow) { bestNow = score; if (!newBest && bestAtStart > 0) toast('New high score!'); newBest = true; } }
+window.addEventListener('pagehide', () => { if (state === 'play') saveBest(); });
+
+// ---------- Drawing ----------
+function render() {
+  const g = ctx, s = scale(), base = shipLine();
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  if (!cam) return;
+  const shx = cam.shake ? (Math.random() - 0.5) * 10 * cam.shake : 0, shy = cam.shake ? (Math.random() - 0.5) * 10 * cam.shake : 0;
+  g.save(); g.translate(shx, shy);
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = INK;
+  const SX = x => W / 2 + x * s, SY = y => base - (y - cam.y) * s;
+  const yTop = cam.y + base / s + 60, yBot = cam.y - (H - base) / s - 60;
+  // stars: two grey layers drifting at different speeds
+  g.save(); g.strokeStyle = '#bbb';
+  for (const [par, cell, sz] of [[0.25, 70, 3], [0.5, 120, 5]]) {
+    const off = cam.y * par, j0 = Math.floor((off - (H - base) / s) / cell) - 1, j1 = Math.floor((off + base / s) / cell) + 1, i0 = Math.floor(-W / 2 / s / cell) - 1, i1 = -i0;
+    g.lineWidth = Math.max(1, 1.5 * s);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const h = hash(i * 31.7 + j * 7.3 + par * 100); if (h > 0.45) continue;
+      const x = SX((i + hash(i + j * 3.1)) * cell), y = base - ((j + hash(j * 1.7 + i)) * cell - off) * s, r = sz * s * (0.5 + h);
+      g.beginPath();
+      if (h < 0.12) { g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); } else g.arc(x, y, Math.max(0.8, r * 0.25), 0, TAU);
+      g.stroke();
+    }
+  }
+  g.restore();
+  drawWalls(g, s, SX, SY, yBot, yTop);
+  drawIsland(g, s, SX, SY, yBot, yTop);
+  // asteroids and baddies
+  rocks.forEach(r => { if (!r.gone && r.y > yBot - 60 && r.y < yTop + 60) drawRock(g, SX(r.x), SY(r.y), r.r * s, r.seed, r.rot); });
+  foes.forEach(f => { if (!f.gone && f.y > yBot - 60 && f.y < yTop + 80) drawFoe(g, SX(f.x), SY(f.y), f.kind, time + f.seed, s, f.hurt); });
+  if (boss) { drawStrike(g, boss, SX, SY, s, time); drawBoss(g, boss, SX(boss.x), SY(boss.y), s, time); }
+  // shots
+  g.lineWidth = Math.max(2, 3.4 * s);
+  bullets.forEach(b => { if (b.sup) { drawSuperPew(g, b, SX, SY, s); return; } const l = (b.small ? 9 : 14), n = Math.hypot(b.vx, b.vy) || 1; g.beginPath(); g.moveTo(SX(b.x), SY(b.y)); g.lineTo(SX(b.x - b.vx / n * l), SY(b.y - b.vy / n * l)); g.stroke(); });
+  g.lineWidth = Math.max(1.6, 2.2 * s);
+  ebullets.forEach(b => { if (b.yarn) { drawYarn(g, SX(b.x), SY(b.y), b.r * s, b.spin); return; } if (b.rocket) { drawRocket(g, SX(b.x), SY(b.y), s * 0.9, Math.atan2(b.vx, b.vy), time, 0.8); return; } g.beginPath(); g.arc(SX(b.x), SY(b.y), 6 * s, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.beginPath(); g.arc(SX(b.x) - 2 * s, SY(b.y) - 2 * s, 1.6 * s, 0, TAU); g.stroke(); });
+  if (beam) {                                           // Mega Laser beam: a bold outline with a wobbly middle
+    const x = SX(beam.x), y0 = SY(beam.y0), y1 = SY(beam.y1), w = (7 + Math.sin(time * 40) * 1.2) * s;
+    g.save(); g.lineWidth = Math.max(1.6, 2.6 * s); g.fillStyle = '#fff'; g.beginPath(); g.rect(x - w, y1, w * 2, y0 - y1); g.fill(); g.stroke();
+    g.lineWidth = Math.max(1, 1.4 * s); g.beginPath(); for (let y = y1; y < y0; y += 10 * s) g.lineTo(x + Math.sin(y * 0.15 + time * 30) * w * 0.4, y); g.stroke();
+    g.beginPath(); g.arc(x, y1, w * 1.4, 0, TAU); g.stroke(); g.restore();
+  }
+  zaps.forEach(z => { const r = mulberry(Math.floor(z.seed)); g.save(); g.lineWidth = Math.max(1.6, 2.4 * s); g.beginPath(); g.moveTo(SX(z.x0), SY(z.y0));
+    for (let i = 1; i < 6; i++) { const t = i / 6; g.lineTo(SX(lerp(z.x0, z.x1, t)) + (r() - 0.5) * 16 * s, SY(lerp(z.y0, z.y1, t))); } g.lineTo(SX(z.x1), SY(z.y1)); g.stroke(); g.restore(); });
+  // the ship
+  const G = gear(), blink = ship.inv > 0 && state === 'play' && Math.floor(time * 14) % 2 === 0;
+  if (!blink && state !== 'dead') {
+    if (state === 'dying') { g.save(); g.globalAlpha = clamp(1 - deathT / 0.9, 0, 1); }
+    drawShip(g, SX(ship.x), SY(shipY()), s, ship.tilt + (ship.spin || 0), G, time, ship.bubble && G.shield > 1 && ship.bubbleHits === 1 ? 'cracked' : ship.bubble);   // a cracked Super shield loses its outer rings
+    if (G.drone && state !== 'dying') dronePos().forEach(d => drawDrone(g, SX(d[0]), SY(d[1]), s, time, G.zappy));
+    if (G.mines && state !== 'dying') drawMinesAt(g, SX(ship.x), SY(shipY()), s * shipSize(), time, G.mines, ship.mineT);
+    if (G.rocket && state !== 'dying') rocketDocks(G).forEach(([x, y], i) => {     // docked rockets, or a dashed one growing back
+      const left = ship.rocketT[i];
+      if (left <= 0) { drawRocket(g, SX(x), SY(y) + Math.sin(time * 3 + i) * 3 * s, s * shipSize(), 0, time, 0.4); return; }
+      const q = 1 - left / rocketReload(G); g.save(); g.strokeStyle = '#aaa'; g.lineWidth = 1.6; g.setLineDash([3, 4]);
+      g.beginPath(); g.ellipse(SX(x), SY(y) - 4 * s, (2 + 4 * q) * s, (5 + 15 * q) * s, 0, 0, TAU); g.stroke(); g.restore();
+    });
+    if (state === 'dying') g.restore();
+  }
+  rockets.forEach(r => {                                 // rockets in flight, with puffs of smoke behind
+    r.trail.forEach(([x, y], i) => { g.save(); g.globalAlpha = 0.12 + i * 0.05; g.lineWidth = 1.6; g.beginPath(); g.arc(SX(x), SY(y), (9 - i) * s * 0.8, 0, TAU); g.stroke(); g.restore(); });
+    drawRocket(g, SX(r.x), SY(r.y), s, Math.atan2(r.vx, r.vy), time, 1);
+  });
+  // pops: rings, sparks and floating points
+  puffs.forEach(p => { const x = SX(p.x), y = SY(p.y);
+    if (p.wave) { const q = p.t / 0.5, R = p.r * s * (0.25 + 0.75 * Math.sqrt(q)); g.save(); g.globalAlpha = 1 - q * q;   // shield blast: a dashed ring whooshing out, with little stars on it
+      g.lineWidth = 3; g.setLineDash([12, 8]); g.lineDashOffset = -q * 60; g.beginPath(); g.arc(x, y, R, 0, TAU); g.stroke(); g.setLineDash([]);
+      g.lineWidth = 1.8; g.beginPath(); g.arc(x, y, R * 0.82, 0, TAU); g.stroke();
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + q, sx2 = x + Math.cos(a) * R, sy2 = y + Math.sin(a) * R, k = 5 * (1 - q * 0.5); g.beginPath(); g.moveTo(sx2 - k, sy2); g.lineTo(sx2 + k, sy2); g.moveTo(sx2, sy2 - k); g.lineTo(sx2, sy2 + k); g.stroke(); }
+      g.restore(); return; }
+    if (p.small) { const q = p.t / 0.25; g.globalAlpha = 1 - q; g.lineWidth = 2; for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + 0.6; g.beginPath(); g.moveTo(x + Math.cos(a) * 3, y + Math.sin(a) * 3); g.lineTo(x + Math.cos(a) * (6 + 6 * q), y + Math.sin(a) * (6 + 6 * q)); g.stroke(); } g.globalAlpha = 1; return; }
+    const q = p.t / 0.4; g.globalAlpha = 1 - q; g.lineWidth = 2.6; g.beginPath(); g.arc(x, y, p.r * s * (1 + q * 1.2), 0, TAU); g.stroke();
+    for (let i = 0; i < 7; i++) { const a = i * TAU / 7; g.beginPath(); g.moveTo(x + Math.cos(a) * (p.r * 0.6 + 20 * q) * s, y + Math.sin(a) * (p.r * 0.6 + 20 * q) * s); g.lineTo(x + Math.cos(a) * (p.r * 0.6 + 44 * q) * s, y + Math.sin(a) * (p.r * 0.6 + 44 * q) * s); g.stroke(); }
+    g.globalAlpha = 1; });
+  pops.forEach(p => { g.globalAlpha = clamp((0.9 - p.t) / 0.3, 0, 1); g.fillStyle = p.small ? '#777' : INK; g.textAlign = 'center';
+    g.font = `700 ${p.small ? 18 : (W < 500 ? 22 : 26)}px ${FONT}`; g.fillText(p.text, SX(p.x), SY(p.y) - 16 - p.t * 40); g.globalAlpha = 1; });
+  g.restore();
+  if (state !== 'start') drawHUD();
+}
+// the rock island in a fork: same rocky ground and rim as the canyon walls
+// v9.0: little grey ground marks for each planet theme, drawn inside the clipped ground
+function groundMark(g, th, x, y, s, h) {
+  g.beginPath();
+  if (th === 0) { if (h < 0.2) { g.ellipse(x, y, 12 * s, 6 * s, 0, 0, TAU); g.moveTo(x + 4 * s, y); g.ellipse(x, y, 4 * s, 2 * s, 0, 0, TAU); } else g.arc(x, y, 2 * s, 0, TAU); }   // landing rings
+  else if (th === 1) { if (h < 0.2) { g.rect(x - 12 * s, y - 7 * s, 24 * s, 14 * s); for (const dx of [-8, 8]) { g.moveTo(x + dx * s + 1.6 * s, y); g.arc(x + dx * s, y, 1.6 * s, 0, TAU); } } else { g.arc(x, y, 3 * s, 0, TAU); g.moveTo(x - 2 * s, y); g.lineTo(x + 2 * s, y); } }   // panels and screws
+  else if (th === 2) { const L = h < 0.2 ? 26 : 12; for (let i = 0; i <= 10; i++) { const t = i / 10, X = x + (t - 0.5) * L * s, Y = y + Math.sin(t * TAU * (h < 0.2 ? 2 : 1) + h * 20) * 3 * s; i ? g.lineTo(X, Y) : g.moveTo(X, Y); } }   // brain folds
+  else if (th === 3) { if (h < 0.2) { g.rect(x - 12 * s, y - 6 * s, 24 * s, 12 * s); for (let i = -2; i <= 2; i++) { g.moveTo(x + (i * 6 - 3) * s, y + 6 * s); g.lineTo(x + (i * 6 + 3) * s, y - 6 * s); } } else { g.moveTo(x - 3 * s, y); g.lineTo(x + 3 * s, y); g.moveTo(x, y - 3 * s); g.lineTo(x, y + 3 * s); } }   // hazard stripes and little crosses
+  else if (th === 4) { const r = (h < 0.2 ? 8 : 3) * s; g.arc(x, y, r, 0, TAU); if (h < 0.2) { g.moveTo(x - r * 0.5, y - r * 0.2); g.arc(x, y, r * 0.55, Math.PI * 1.1, Math.PI * 1.5); } }   // goo bubbles
+  else if (th === 5) { if (h < 0.2) { g.ellipse(x, y + 3 * s, 6 * s, 5 * s, 0, 0, TAU); for (const [dx, dy] of [[-7, -5], [-2.5, -8.5], [2.5, -8.5], [7, -5]]) { g.moveTo(x + (dx + 2.2) * s, y + dy * s); g.arc(x + dx * s, y + dy * s, 2.2 * s, 0, TAU); } } else { g.moveTo(x - 3 * s, y); g.lineTo(x + 3 * s, y); } }   // paw prints
+  else { if (h < 0.2) { g.moveTo(x, y); for (const a of [0.3, 1.9, 3.4, 4.9]) { g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 12 * s, y + Math.sin(a) * 12 * s); } g.moveTo(x + 6 * s, y - 1 * s); g.lineTo(x + 9 * s, y + 5 * s); } else { g.moveTo(x - 3 * s, y + 2 * s); g.lineTo(x, y - 3 * s); g.lineTo(x + 3 * s, y + 2 * s); g.closePath(); } }   // cracked-mirror marks and little shards
+  g.stroke();
+}
+// Cosmo Kitty's yarn ball (v11.0)
+function drawYarn(g, x, y, r, spin) {
+  g.save(); g.translate(x, y); g.rotate(spin); g.strokeStyle = INK; g.lineCap = 'round';
+  g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = Math.max(2, r * 0.14); g.stroke();
+  g.lineWidth = Math.max(1.2, r * 0.08); for (const [a, e] of [[0.6, 0.35], [-0.5, 0.6], [1.9, 0.8]]) { g.beginPath(); g.ellipse(0, 0, r * 0.92, r * e, a, -1.2, 1.9); g.stroke(); }
+  g.beginPath(); g.moveTo(r * 0.7, r * 0.7); g.quadraticCurveTo(r * 1.3, r * 1.1, r * 1.1, r * 1.6); g.stroke();
+  g.restore();
+}
+// Super Pew shots (v10.0): the normal pew, just thicker (look F from the samples)
+function drawSuperPew(g, b, SX, SY, s) {
+  const n = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / n, uy = b.vy / n, l = (b.small ? 9 : 14) * 1.05;
+  g.save(); g.lineCap = 'round'; g.lineWidth = Math.max(3.6, 6 * s); g.strokeStyle = INK;
+  g.beginPath(); g.moveTo(SX(b.x), SY(b.y)); g.lineTo(SX(b.x - ux * l), SY(b.y - uy * l)); g.stroke(); g.restore();
+}
+function drawIsland(g, s, SX, SY, yBot, yTop) {
+  const L = [], R = [];
+  for (let y = yBot; y <= yTop; y += 8) { const isl = island(y); if (isl) { L.push([isl[0], y]); R.push([isl[1], y]); } else if (L.length) break; }
+  if (L.length < 2) return;
+  const P = L.concat(R.reverse()), wob = (y, i) => (hash(Math.round(y / 8) + i * 7) - 0.5) * 1.6;
+  g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(SX(x) + wob(y, i < L.length ? 0 : 1), SY(y)) : g.moveTo(SX(x), SY(y))); g.closePath();
+  g.fillStyle = '#fff'; g.fill();
+  g.save(); g.clip(); g.lineWidth = Math.max(1, 1.6 * s); g.strokeStyle = '#888';
+  const C = 60;
+  for (let j = Math.floor(yBot / C); j <= Math.ceil(yTop / C); j++) for (let i = -4; i <= 4; i++) {
+    const h = hash(i * 5.3 + j * 2.9 + 77); if (h > 0.55) continue;
+    const x = SX((i + hash(i - j)) * C), y = SY((j + hash(j + i)) * C);
+    groundMark(g, themeAt((j + 0.5) * C), x, y, s, h);
+  }
+  g.restore();
+  g.lineWidth = Math.max(2.5, 4 * s); g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(SX(x) + wob(y, i < L.length ? 0 : 1), SY(y)) : g.moveTo(SX(x), SY(y))); g.closePath(); g.stroke();
+}
+// v9.0: things along the canyon rim, one set per planet theme. At the origin, +x points into the canyon.
+function rimDeco(g, th, kind, q, j) {
+  const up = () => g.rotate(Math.PI / 2), dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = INK; g.fill(); g.fillStyle = '#fff'; };
+  const blink = Math.sin(time * 4 + j * 1.7) > 0;
+  if (kind >= 0.75) return;                                                       // a gap now and then
+  if (th === 0) {                                                                 // Saucer Meadow
+    up();
+    if (kind < 0.3) { g.beginPath(); g.moveTo(-14 * q, 2); g.lineTo(-14 * q, -8 * q); g.arc(0, -8 * q, 14 * q, Math.PI, 0); g.lineTo(14 * q, 2); g.fill(); g.stroke();   // dome hut
+      g.beginPath(); g.arc(0, -4 * q, 4 * q, Math.PI, 0); g.lineTo(4 * q, 2); g.moveTo(-4 * q, 2); g.lineTo(-4 * q, -4 * q); g.stroke();
+      g.beginPath(); g.moveTo(0, -22 * q); g.lineTo(0, -32 * q); g.stroke(); g.beginPath(); g.arc(0, -34 * q, 3 * q, 0, TAU); g.fill(); g.stroke(); if (blink) dot(0, -34 * q, 2 * q); }
+    else if (kind < 0.55) { g.rotate(Math.sin(time * 2 + j) * 0.08); g.beginPath(); g.ellipse(0, -10 * q, 9 * q, 8 * q, 0, Math.PI, 0); g.fill(); g.stroke();   // parked baby saucer
+      g.beginPath(); g.ellipse(0, -9 * q, 20 * q, 6 * q, 0, 0, TAU); g.fill(); g.stroke(); for (const x of [-10, 0, 10]) dot(x * q, -8 * q, 1.4 * q);
+      g.beginPath(); g.moveTo(-8 * q, -4 * q); g.lineTo(-11 * q, 2); g.moveTo(8 * q, -4 * q); g.lineTo(11 * q, 2); g.stroke(); }
+    else { g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -24 * q); g.stroke(); g.beginPath(); g.arc(0, -27 * q, 4 * q, 0, TAU); g.fill(); g.stroke(); if (blink) dot(0, -27 * q, 2.2 * q);   // landing light
+      if (blink) { g.save(); g.lineWidth *= 0.6; for (const a of [-0.9, 0, 0.9]) { g.beginPath(); g.moveTo(Math.sin(a) * 7 * q, -27 * q - Math.cos(a) * 7 * q); g.lineTo(Math.sin(a) * 11 * q, -27 * q - Math.cos(a) * 11 * q); g.stroke(); } g.restore(); } }
+  } else if (th === 1) {                                                          // Planet Clank
+    if (kind < 0.3) { g.save(); g.translate(6 * q, 0); g.rotate(time * 0.8 * (j % 2 ? 1 : -1)); g.beginPath();   // turning gear
+      for (let i = 0; i < 16; i++) { const a = i * TAU / 16, R = i % 2 ? 13 * q : 17 * q; g.lineTo(Math.cos(a - 0.15) * R, Math.sin(a - 0.15) * R); g.lineTo(Math.cos(a + 0.15) * R, Math.sin(a + 0.15) * R); }
+      g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.arc(0, 0, 5 * q, 0, TAU); g.stroke(); g.restore(); }
+    else if (kind < 0.55) { up(); g.beginPath(); g.rect(-3 * q, -18 * q, 6 * q, 20 * q); g.fill(); g.stroke();   // big bolt
+      g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; g.lineTo(Math.cos(a) * 9 * q, -22 * q + Math.sin(a) * 4 * q); } g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-3 * q, -12 * q); g.lineTo(3 * q, -10 * q); g.moveTo(-3 * q, -6 * q); g.lineTo(3 * q, -4 * q); g.stroke(); }
+    else { up(); g.beginPath(); g.moveTo(-4 * q, 2); g.lineTo(-4 * q, -16 * q); g.quadraticCurveTo(-4 * q, -24 * q, 4 * q, -24 * q); g.lineTo(14 * q, -24 * q);   // bendy pipe
+      g.lineTo(14 * q, -16 * q); g.lineTo(4 * q, -16 * q); g.lineTo(4 * q, 2); g.fill(); g.stroke(); g.beginPath(); g.rect(14 * q, -26 * q, 4 * q, 12 * q); g.fill(); g.stroke(); }
+  } else if (th === 2) {                                                          // Planet Ponder
+    up();
+    if (kind < 0.3) { g.beginPath(); g.arc(0, -20 * q, 9 * q, Math.PI * 0.8, Math.PI * 2.2); g.lineTo(4 * q, -6 * q); g.lineTo(-4 * q, -6 * q); g.closePath(); g.fill(); g.stroke();   // light bulb (idea!)
+      g.beginPath(); g.rect(-4 * q, -6 * q, 8 * q, 6 * q); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-3 * q, -16 * q); g.lineTo(-1 * q, -20 * q); g.lineTo(1 * q, -16 * q); g.lineTo(3 * q, -20 * q); g.stroke();
+      if (blink) { g.save(); g.lineWidth *= 0.6; for (const a of [-1.1, -0.4, 0.4, 1.1]) { g.beginPath(); g.moveTo(Math.sin(a) * 13 * q, -20 * q - Math.cos(a) * 13 * q); g.lineTo(Math.sin(a) * 18 * q, -20 * q - Math.cos(a) * 18 * q); g.stroke(); } g.restore(); } }
+    else if (kind < 0.55) { const b = Math.sin(time * 1.5 + j) * 2 * q; for (const [x, y, r] of [[0, -6, 3], [3, -14, 5], [6, -28, 10]]) { g.beginPath(); g.arc(x * q, y * q + b, r * q, 0, TAU); g.fill(); g.stroke(); }   // thought bubbles
+      g.beginPath(); g.moveTo(2 * q, -28 * q + b); g.quadraticCurveTo(6 * q, -34 * q + b, 10 * q, -28 * q + b); g.stroke(); }
+    else { g.beginPath(); g.moveTo(0, 2); g.lineTo(-2 * q, -10 * q); g.lineTo(6 * q, -12 * q); g.lineTo(2 * q, -26 * q); g.stroke();   // little zap
+      if (blink) { g.beginPath(); g.arc(2 * q, -28 * q, 3 * q, 0, TAU); g.stroke(); } }
+  } else if (th === 3) {                                                          // Fort Pod
+    up();
+    if (kind < 0.3) { g.save(); g.translate(0, -12 * q); g.rotate(Math.sin(time * 0.9 + j) * 0.6);   // radar dish
+      g.beginPath(); g.moveTo(0, 12 * q); g.lineTo(0, 0); g.stroke(); g.beginPath(); g.arc(0, 0, 12 * q, Math.PI * 1.05, Math.PI * 1.95); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(0, -2 * q); g.lineTo(0, -12 * q); g.stroke(); dot(0, -13 * q, 2 * q); g.restore(); }
+    else if (kind < 0.55) { g.beginPath(); g.arc(0, 0, 13 * q, Math.PI, 0); g.closePath(); g.fill(); g.stroke();   // sleepy turret
+      g.save(); g.rotate(Math.sin(time * 0.7 + j) * 0.4); g.beginPath(); g.rect(-2.5 * q, -24 * q, 5 * q, 12 * q); g.fill(); g.stroke(); g.restore();
+      g.beginPath(); g.moveTo(-6 * q, -5 * q); g.lineTo(-2 * q, -5 * q); g.moveTo(2 * q, -5 * q); g.lineTo(6 * q, -5 * q); g.stroke(); }
+    else { g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -30 * q); g.stroke(); const w = Math.sin(time * 5 + j) * 2 * q;   // flag
+      g.beginPath(); g.moveTo(0, -30 * q); g.quadraticCurveTo(7 * q, -30 * q + w, 14 * q, -27 * q); g.lineTo(0, -22 * q); g.closePath(); g.fill(); g.stroke(); }
+  } else if (th === 5) {                                                         // Planet Mewmew
+    if (kind < 0.3) { up(); const r = 11 * q, ry = -12 * q, sp = Math.sin(time * 1.3 + j) * 0.2;   // yarn ball with a loose thread
+      g.beginPath(); g.moveTo(0, 2); g.quadraticCurveTo(8 * q, -2 * q, 4 * q, ry + r * 0.6); g.stroke();
+      g.beginPath(); g.arc(0, ry, r, 0, TAU); g.fill(); g.stroke(); g.save(); g.lineWidth *= 0.6;
+      for (const o of [-5, 0, 5]) { g.beginPath(); g.ellipse(0, ry, r * 0.95, Math.abs(o) * q * 0.9 + 3 * q, sp + 0.7, -Math.PI * 0.4, Math.PI * 0.6); g.stroke(); } g.restore(); }
+    else if (kind < 0.55) { up(); g.beginPath(); g.rect(-5 * q, -30 * q, 10 * q, 32 * q); g.fill(); g.stroke();   // scratching post with a cushion on top
+      g.save(); g.lineWidth *= 0.6; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-5 * q, (-26 + i * 7) * q); g.lineTo(5 * q, (-22 + i * 7) * q); g.stroke(); } g.restore();
+      g.beginPath(); g.ellipse(0, -33 * q, 12 * q, 5 * q, 0, 0, TAU); g.fill(); g.stroke(); }
+    else { up(); g.rotate(Math.sin(time * 1.5 + j) * 0.15); g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -26 * q); g.stroke();   // fish bone
+      for (let i = 0; i < 3; i++) { const y = (-8 - i * 6) * q; g.beginPath(); g.moveTo(-6 * q, y + 2 * q); g.lineTo(0, y); g.lineTo(6 * q, y + 2 * q); g.stroke(); }
+      g.beginPath(); g.moveTo(0, -26 * q); g.lineTo(-6 * q, -34 * q); g.lineTo(6 * q, -34 * q); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(0, 2, 6 * q, 5 * q, 0, Math.PI, TAU); g.stroke(); dot(-2 * q, 0, 1.2 * q); }
+  } else if (th === 6) {                                                         // Planet Uh-Oh
+    if (kind < 0.3) { up(); const sh = (time * 0.7 + hash(j)) % 1;   // shiny mirror crystal
+      g.beginPath(); g.moveTo(-9 * q, 2); g.lineTo(-11 * q, -18 * q); g.lineTo(0, -34 * q); g.lineTo(11 * q, -18 * q); g.lineTo(9 * q, 2); g.closePath(); g.fill(); g.stroke();
+      g.save(); g.lineWidth *= 0.6; g.beginPath(); g.moveTo(-11 * q, -18 * q); g.lineTo(11 * q, -18 * q); g.moveTo(0, -34 * q); g.lineTo(0, -18 * q); g.stroke();
+      g.beginPath(); const y = -6 - sh * 24; g.moveTo(-6 * q, (y + 4) * q); g.lineTo(-1 * q, (y - 2) * q); g.stroke(); g.restore(); }
+    else if (kind < 0.55) { up(); g.beginPath(); g.moveTo(-16 * q, 2); g.lineTo(-16 * q, -14 * q); g.arc(0, -14 * q, 16 * q, Math.PI, 0); g.lineTo(16 * q, 2); g.fill(); g.stroke();   // spooky hangar with eyes inside
+      g.beginPath(); g.moveTo(-9 * q, 2); g.lineTo(-9 * q, -12 * q); g.arc(0, -12 * q, 9 * q, Math.PI, 0); g.lineTo(9 * q, 2); g.stroke();
+      if (Math.sin(time * 0.8 + j * 2.3) > -0.7) { dot(-3.5 * q, -10 * q, 1.5 * q); dot(3.5 * q, -10 * q, 1.5 * q); g.save(); g.lineWidth *= 0.6; g.beginPath(); g.moveTo(-6 * q, -14 * q); g.lineTo(-2 * q, -12.5 * q); g.moveTo(6 * q, -14 * q); g.lineTo(2 * q, -12.5 * q); g.stroke(); g.restore(); } }
+    else { up(); g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -32 * q); g.stroke(); const w = Math.sin(time * 5 + j) * 2 * q;   // grumpy flag
+      g.beginPath(); g.moveTo(0, -32 * q); g.quadraticCurveTo(9 * q, -32 * q + w, 18 * q, -29 * q); g.lineTo(18 * q, -19 * q); g.quadraticCurveTo(9 * q, -22 * q + w, 0, -20 * q); g.closePath(); g.fill(); g.stroke();
+      g.save(); g.lineWidth *= 0.55; g.beginPath(); g.moveTo(5 * q, -30 * q); g.lineTo(8 * q, -28 * q); g.moveTo(14 * q, -30 * q); g.lineTo(11 * q, -28 * q); g.moveTo(6 * q, -23 * q); g.quadraticCurveTo(9.5 * q, -26 * q, 13 * q, -23 * q); g.stroke(); g.restore(); }
+  } else {                                                                        // Planet Gloop
+    if (kind < 0.3) { const d = (Math.sin(time * 1.2 + j) * 0.5 + 0.5) * 10 * q;   // goo drip down the rim
+      g.beginPath(); g.moveTo(-2, -6 * q); g.quadraticCurveTo(9 * q, -2 * q, 7 * q, 6 * q + d); g.arc(4 * q, 6 * q + d, 3.5 * q, 0, Math.PI); g.quadraticCurveTo(0, 6 * q, -2, 8 * q); g.fill(); g.stroke(); }
+    else if (kind < 0.55) { up(); g.beginPath(); g.moveTo(-15 * q, 2); g.quadraticCurveTo(-15 * q, -20 * q, 0, -20 * q); g.quadraticCurveTo(15 * q, -20 * q, 15 * q, 2); g.fill(); g.stroke();   // baby blob, happy to see you
+      dot(-5 * q, -10 * q, 1.8 * q); dot(5 * q, -10 * q, 1.8 * q); g.beginPath(); g.arc(0, -8 * q, 3 * q, 0.2, Math.PI - 0.2); g.stroke(); }
+    else { up(); const b = ((time * 0.6 + hash(j)) % 1); for (const [x, y, r] of [[0, -4, 6], [9, -10, 4]]) { g.beginPath(); g.arc(x * q, y * q, r * q, 0, TAU); g.fill(); g.stroke(); }   // bubbles, one floating off
+      g.save(); g.globalAlpha = 1 - b; g.beginPath(); g.arc(4 * q, (-16 - b * 26) * q, 3 * q, 0, TAU); g.stroke(); g.restore(); }
+  }
+}
+function drawWalls(g, s, SX, SY, yBot, yTop) {
+  const step = 8, E = [[], []];
+  let any = false;
+  for (let y = yBot; y <= yTop; y += step) { const [l, r, k] = walls(y); if (k > 0) any = true; E[0].push([l, y]); E[1].push([r, y]); }
+  if (!any) return;
+  [0, 1].forEach(side => {
+    const P = E[side], out = side ? W + 30 : -30, wob = y => (hash(Math.round(y / step) + side) - 0.5) * 1.6;
+    g.beginPath(); g.moveTo(out, SY(P[0][1])); P.forEach(([x, y]) => g.lineTo(SX(x) + wob(y), SY(y))); g.lineTo(out, SY(P[P.length - 1][1])); g.closePath();
+    g.fillStyle = '#fff'; g.fill();
+    g.save(); g.clip();                                  // the ground: grey craters and pebbles fixed to the world
+    g.lineWidth = Math.max(1, 1.6 * s); g.strokeStyle = '#888';
+    const C = 90, i0 = Math.floor(-W / 2 / s / C) - 1;
+    for (let j = Math.floor(yBot / C); j <= Math.ceil(yTop / C); j++) for (let i = i0; i <= -i0; i++) {
+      const h = hash(i * 9.1 + j * 3.7 + side * 50); if (h > 0.5) continue;
+      const x = SX((i + hash(i + j)) * C), y = SY((j + hash(j - i)) * C);
+      groundMark(g, themeAt((j + 0.5) * C), x, y, s, h);
+    }
+    g.strokeStyle = '#999'; g.setLineDash([22 * s, 9 * s]);              // rock layers just inside the rim
+    const th0 = themeAt((yBot + yTop) / 2), lw = [[60, 4], [60, 2], [18, 3], [60, 0], [34, 6], [40, 3], [26, 1.5]][th0];   // layer wiggle (period, size) per theme
+    if (th0 === 1 || th0 === 3) g.setLineDash(th0 === 1 ? [] : [10 * s, 6 * s]);                       // Clank: smooth pipes; Fort Pod: panel seams
+    for (const off of [16, 34]) { g.beginPath(); P.forEach(([x, y], i) => { const X = SX(x + (side ? off : -off) + Math.sin(y / lw[0] + off) * lw[1]); i ? g.lineTo(X, SY(y)) : g.moveTo(X, SY(y)); }); g.stroke(); }
+    g.restore();
+    g.lineWidth = Math.max(2.5, 4 * s); g.beginPath(); P.forEach(([x, y], i) => { const X = SX(x) + wob(y); i ? g.lineTo(X, SY(y)) : g.moveTo(X, SY(y)); }); g.stroke();
+    const D = 70;                                        // crystals, alien mushrooms and boulders along the rim
+    for (let j = Math.floor(yBot / D); j <= Math.ceil(yTop / D); j++) {
+      const wy = j * D + hash(j * 5 + side) * 30, [l, r, k] = walls(wy); if (k < 0.6) continue;
+      const kind = hash(j * 2.3 + side * 9), dir = side ? -1 : 1, q = s * (kind >= 0.3 && kind < 0.55 ? 1.25 : 1);
+      g.save(); g.translate(SX(side ? r : l), SY(wy)); g.scale(dir, 1); g.lineWidth = Math.max(1.6, 2.4 * s); g.fillStyle = '#fff';
+      rimDeco(g, themeAt(wy), kind, q, j);
+      g.restore();
+    }
+  });
+}
+// the thumb pads (touch screens): a small joystick and a big pew button; sides swap with the menu setting
+const padR = () => clamp(Math.min(H * 0.11, W * 0.14), 36, 56);
+const padY = () => H - SAFE.b - padR() - 34;
+const stickHome = () => swapped ? W - SAFE.r - 26 - padR() : SAFE.l + 26 + padR();
+const fireX = () => swapped ? SAFE.l + 26 + padR() : W - SAFE.r - 26 - padR();
+const padTop = s => touch ? (padR() * 2 + 40) / s * 0.55 : 0;   // keep the ship a little above your thumbs
+function drawHUD() {
+  const g = ctx, rng = mulberry(777 + Math.floor(time * 7) * 31);
+  const pad = 12, L = SAFE.l + pad, T = SAFE.t + pad, Rx = W - SAFE.r - pad, small = W < 420 || H < 420;
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = INK; g.fillStyle = INK; g.textBaseline = 'top'; g.textAlign = 'left';
+  g.font = `700 ${small ? 30 : 38}px ${FONT}`; g.fillText(`${score.toLocaleString()} pts`, L, T - 4);
+  g.font = `700 ${small ? 15 : 17}px ${FONT}`; g.fillStyle = newBest ? INK : '#8a8a8a';
+  g.fillText((newBest ? 'new best!' : `best ${bestNow.toLocaleString()}`) + `  ·  ${Math.floor(cam.y / UNIT_M).toLocaleString()} m`, L + 2, T + (small ? 28 : 36));
+  for (let i = 0; i < maxHp(ship.got); i++) { const hb = ship.hurtT > 0 && i === ship.hp ? 1 + ship.hurtT : 1; drawHeart(g, L + 12 + i * 28, T + (small ? 62 : 72), 9 * hb, i < ship.hp); }
+  // level and XP, top right under the restart button
+  g.fillStyle = INK;
+  const bw = small ? 90 : 120, bh = 14, bx = Rx - bw, by = T + 60, lv = ship.level;
+  const frac = clamp((ship.xp - xpNeed(lv)) / (xpNeed(lv + 1) - xpNeed(lv)), 0, 1);
+  g.font = `700 16px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'bottom';
+  g.fillText(`Lv ${lv}  xp`, Rx - 2, by - 2);
+  bar(g, bx, by, bw, bh, frac, rng);
+  if (boss && !boss.in) {                              // boss health bar, under the hearts and the XP bar
+    const bw2 = clamp(W - 80, 140, 320), bx2 = W / 2 - bw2 / 2, by2 = T + (small ? 98 : 112);
+    g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.font = `700 ${small ? 17 : 20}px ${FONT}`;
+    g.fillText(boss.name, W / 2, by2 - 2); bar(g, bx2, by2, bw2, 14, boss.hp / boss.max, rng);
+  }
+  if (toasts.length) { const t = toasts[toasts.length - 1], a = Math.min(1, t.life / 0.4, (t.max - t.life) / 0.2 + 0.2);
+    g.globalAlpha = a; g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${small ? 26 : 32}px ${FONT}`; g.fillText(t.text, W / 2, T + (small ? 120 : 100) + (boss ? 50 : 0) - (1 - a) * 10); g.globalAlpha = 1; }
+  if (state === 'count') {
+    const n = Math.ceil(countT / (COUNT_T / 3)), k = 1 - (countT % (COUNT_T / 3)) / (COUNT_T / 3);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = Math.min(1, (1 - k) / 0.25 + 0.15);
+    g.font = `700 ${Math.round((small ? 96 : 140) * (1.25 - 0.25 * ease(k * 3)))}px ${FONT}`; g.fillText(String(Math.max(1, n)), W / 2, H * 0.38);
+    g.globalAlpha = 1; g.font = `700 ${small ? 22 : 26}px ${FONT}`; g.fillText('get ready!', W / 2, H * 0.38 + (small ? 70 : 96));
+  }
+  if (touch && (state === 'play' || state === 'count')) {
+    const r = padR(), y = padY(), hx = stickHome(), o = stick.id !== null ? [stick.ox, stick.oy] : [hx, y];
+    g.setLineDash([7, 7]); g.lineWidth = 2.5; g.strokeStyle = stick.id !== null ? INK : '#9a9a9a';
+    g.beginPath(); g.arc(o[0], o[1], r, 0, TAU); g.fillStyle = 'rgba(255,255,255,.8)'; g.fill(); g.stroke(); g.setLineDash([]);
+    const kx = o[0] + input.mx * r * 0.6, ky = o[1] - input.my * r * 0.6;
+    g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(kx, ky, r * 0.42, 0, TAU); g.fillStyle = '#ececec'; g.fill(); g.stroke();
+    g.lineWidth = 1.6; g.beginPath(); g.arc(kx - r * 0.1, ky - r * 0.12, r * 0.14, Math.PI * 1.1, Math.PI * 1.6); g.stroke();
+    const on = input.fire, fx = fireX(), fr = r * 0.95;
+    g.setLineDash([7, 7]); g.lineWidth = 2.5; g.strokeStyle = on ? INK : '#9a9a9a'; g.beginPath(); g.arc(fx, y, fr, 0, TAU); g.fillStyle = on ? '#ececec' : 'rgba(255,255,255,.8)'; g.fill(); g.stroke(); g.setLineDash([]);
+    g.fillStyle = INK; g.font = `700 ${small ? 24 : 28}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('pew!', fx, y + 2);
+  }
+  if (state === 'play' || state === 'count') drawRocketBtn(g);
+  g.restore();
+}
+
+// ---------- Overlay art ----------
+function mini(canvas, fn) {
+  const g = canvas.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
+  g.setTransform(2, 0, 0, 2, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 2.6; fn(g);
+}
+function miniStars(g, w, h, sp) {
+  g.save(); g.strokeStyle = '#bbb'; g.lineWidth = 1.5;
+  for (let i = 0; i < 14; i++) { const x = hash(i) * w, y = (hash(i + 40) * h + time * sp * (0.5 + hash(i + 9))) % h, r = 2 + hash(i + 3) * 2;
+    g.beginPath(); if (i % 3 === 0) { g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); } else g.arc(x, y, 1, 0, TAU); g.stroke(); }
+  g.restore();
+}
+function drawOverlayArt() {
+  if (!$('startOv').classList.contains('hidden')) mini($('startArt'), g => {
+    miniStars(g, 200, 120, 30);
+    const ph = (time * 2.2) % 1; g.lineWidth = 2.4;
+    for (const k of [0, 0.5]) { const d = ((ph + k) % 1) * 50; g.beginPath(); g.moveTo(100, 42 - d); g.lineTo(100, 33 - d); g.stroke(); }
+    drawFoe(g, 150, 22 + Math.sin(time * 2) * 3, 'saucer', time, 0.6);
+    drawShip(g, 100 + Math.sin(time * 1.3) * 8, 78 + Math.sin(time * 3) * 2, 0.8, Math.cos(time * 1.3) * 0.12, {}, time);
+  });
+  if (!$('howOv').classList.contains('hidden')) mini($('howArt'), g => {
+    miniStars(g, 300, 110, 20);
+    drawShip(g, 60, 58, 0.7, 0, { twin: true }, time);
+    g.lineWidth = 2.2; for (const k of [0, 0.5]) { const d = ((time * 2 + k) % 1) * 40; for (const o of [-9, 9]) { g.beginPath(); g.moveTo(60 + o, 40 - d); g.lineTo(60 + o, 32 - d); g.stroke(); } }
+    drawFoe(g, 150, 44 + Math.sin(time * 2) * 3, 'blob', time, 0.7);
+    drawRock(g, 240, 50, 20, 33, time * 0.4);
+    g.font = `700 14px ${FONT}`; g.fillStyle = INK; g.textAlign = 'center';
+    g.fillText('you', 60, 106); g.fillText('pew it!', 150, 90); g.fillText('dodge it!', 240, 90);
+  });
+  if (!$('deadOv').classList.contains('hidden')) mini($('deadArt'), g => {
+    miniStars(g, 160, 110, 10);
+    drawShip(g, 80, 60, 0.8, 2.3 + Math.sin(time * 2) * 0.1, gear(), time, false);
+    g.lineWidth = 2; for (let i = 0; i < 3; i++) { const a = time * 3 + i * TAU / 3; const x = 80 + Math.cos(a) * 30, y = 30 + Math.sin(a) * 7, r = 3;
+      g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
+  });
+  if (!$('cardOv').classList.contains('hidden')) cardShown.forEach(cardArt);
+}
+// a ship with a build, for the leaderboard spots
+function drawFit(cvs, muts = []) {
+  const g = cvs.getContext('2d'), Wc = cvs.width, Hc = cvs.height, k = Hc / 120;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, Wc, Hc); g.lineCap = 'round'; g.lineJoin = 'round';
+  const G = gearFor(muts), sk = k * (G.rocket && G.drone ? 0.62 : G.mines || G.rocket ? 0.75 : G.shield ? 0.95 : 1.15) / (G.chonky ? CHONKY_K : 1);
+  drawShip(g, Wc / 2, Hc * 0.47, sk, 0, G, 0.3);
+  if (G.mines) drawMinesAt(g, Wc / 2, Hc * 0.47, sk * (G.tiny ? 0.74 : 1), 0.3, G.mines);
+  if (G.drone) for (const sd of G.drone > 1 ? [-1, 1] : [1]) drawDrone(g, Wc / 2 + sd * 56 * sk, Hc * 0.47 + 6 * sk, sk, 0.3, G.zappy);
+  if (G.rocket) for (const sd of G.rocket > 1 ? [-1, 1] : [1]) drawRocket(g, Wc / 2 + sd * ((G.drone > 1 || (G.drone === 1 && sd > 0)) ? 88 : 52) * sk, Hc * 0.47 + 4 * sk, sk, 0, 0.3, 0.4);
+}
+function drawQuestion(cvs) {
+  const g = cvs.getContext('2d'), Wc = cvs.width, Hc = cvs.height;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, Wc, Hc);
+  g.strokeStyle = '#bbb'; g.lineWidth = 3; g.setLineDash([6, 7]); g.beginPath(); g.arc(Wc / 2, Hc / 2, Hc * 0.34, 0, TAU); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#bbb'; g.font = `700 ${Math.round(Hc * 0.42)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', Wc / 2, Hc / 2 + 2);
+}
+
+// ---------- Build card picker ----------
+let cardShown = [], cardOpenAt = 0;
+const CARD_WAIT = 0.6, COUNT_T = 1.8;                  // a moment before a card can be picked; then 3, 2, 1
+function levelUp() {
+  ship.level++;
+  const avail = cardsAvailable(ship.got, ship.hp);
+  if (!avail.length) { toast('Level up! Your ship is all built!'); return; }
+  const order = Object.keys(CARDS);                     // v1.4: every card you can take, in line order (starters, then their upgrades as they open)
+  offerCards(avail.sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+}
+function offerCards(list) {
+  state = 'pick'; clearInput(); cardShown = list.map(id => ({ id })); cardOpenAt = time;
+  $('cardOv').classList.add('wait');
+  setTimeout(() => $('cardOv').classList.remove('wait'), CARD_WAIT * 1000);
+  $('cardMsg').textContent = `Level ${ship.level}! Pick one card for your ship:`;
+  $('cardNote').textContent = (touch ? (list.length > 4 ? 'scroll for more' : '') : `press 1${list.length > 1 ? '–' + Math.min(9, list.length) : ''}`);
+  const box = $('cardList'); box.innerHTML = ''; box.className = 'muts' + (list.length === 2 ? ' two' : list.length === 1 ? ' one' : '');
+  cardShown.forEach((c, i) => {
+    const C = CARDS[c.id], b = document.createElement('button'); b.className = 'mut';
+    const kidsOf = id => Object.keys(CARDS).filter(k => CARDS[k].needs === id || (CARDS[k].needsAny || []).includes(id)), kids = kidsOf(c.id).length;
+    let chain = 0; for (let cur = c.id, k = kidsOf(cur); k.length === 1; cur = k[0], k = kidsOf(cur)) chain++;   // a straight line of upgrades: count them all
+    const lock = C.other ? `closes off ${CARDS[C.other].name}` : kids > 1 ? `then splits in two` : chain === 1 ? `one more upgrade after this` : chain > 1 ? `${['', 'one', 'two', 'three', 'four'][chain] || chain} more upgrades after this` : '';
+    b.innerHTML = `<canvas width="320" height="240"></canvas><i>${C.tag}</i><b${C.name.length > 11 ? ' class="long"' : ''}>${C.name}</b><p>${C.desc}</p>${lock ? `<div class="lock">${lock}</div>` : ''}`;
+    b.onclick = () => takeCard(c.id); box.appendChild(b); c.cvs = b.querySelector('canvas');
+  });
+  show('cardOv', true); $('cardOv').scrollTop = 0;
+}
+function takeCard(id) {
+  if (state !== 'pick' || time - cardOpenAt < CARD_WAIT) return;
+  if (id === 'patch') ship.hp = Math.min(maxHp(ship.got), ship.hp + 1);
+  else { ship.got.push(id); if (id === 'chonky') ship.hp++; if (id === 'shield' || id === 'shield2') { ship.bubble = true; ship.bubbleHits = id === 'shield2' ? 2 : 1; } }
+  show('cardOv', false); clearInput();
+  ship.inv = Math.max(ship.inv, 1.2); state = 'count'; countT = COUNT_T;
+}
+// the little demo on each card: the ship with its new bit, doing its thing
+function cardArt(c) {
+  mini(c.cvs, g => {
+    const id = c.id, C0 = CARDS[id], pre = C0.needs || (C0.needsAny && (C0.needsAny.find(k => ship.got.includes(k)) || C0.needsAny[0])), got = pre ? [pre, id] : id === 'patch' ? [] : [id], G = gearFor(got.concat(ship.got.filter(k => CARDS[k].line !== CARDS[id].line)));
+    const sx = 80, sy = 80 + Math.sin(time * 3) * 2, ph = (time * 1.6) % 1;
+    miniStars(g, 160, 120, 16);
+    g.lineWidth = 2.4; g.strokeStyle = INK;
+    if (id === 'laser') { const w = 5 + Math.sin(time * 40); g.beginPath(); g.rect(sx - w, 2, w * 2, sy - 40); g.fillStyle = '#fff'; g.fill(); g.stroke(); }
+    else if (id === 'triple' || id === 'twin' || id === 'speedy' || id === 'superpew') for (const k of (G.speedy ? [0, 0.25, 0.5, 0.75] : [0, 0.5])) {   // shots from the cannons this card gives you
+      const d = ((ph + k) % 1) * 40, line2 = (x, y, a) => { if (id === 'superpew') { const e = d + 14; drawSuperPew(g, { x: x + Math.sin(a) * e, y: y - Math.cos(a) * e, vx: Math.sin(a), vy: -Math.cos(a) }, v => v, v => v, 0.75); return; } g.beginPath(); g.moveTo(x + Math.sin(a) * d, y - Math.cos(a) * d); g.lineTo(x + Math.sin(a) * (d + 9), y - Math.cos(a) * (d + 9)); g.stroke(); };
+      if (!G.twin || G.triple) line2(sx, sy - 32, 0);
+      if (G.twin) for (const s2 of [-1, 1]) { const a = G.triple ? s2 * WING_A : 0; line2(sx + (s2 * wingX(G) + Math.sin(a) * GUN_L) * 0.75 * (G.chonky ? CHONKY_K : 1), sy + (WING_Y - Math.cos(a) * GUN_L) * 0.75, a); }
+    }
+    else if (id === 'spiky' || id === 'mines2' || id === 'mines3') { const bx = 80 + 0, by = 24 + ((time * 0.8) % 1) * 20; drawRock(g, bx, by, 9, 5, time); }
+    if (id === 'patch') { drawShip(g, sx, sy, 0.75, Math.sin(time * 4) * 0.05, gearFor(ship.got), time);
+      const q = (time * 0.9) % 1; drawHeart(g, sx + 28, 40 - q * 18, 8, true); return; }
+    const k = id === 'tiny' ? 0.75 : 0.75;
+    if (G.mines) drawMinesAt(g, sx, sy, k * (G.tiny ? 0.74 : 1), time, G.mines);
+    drawShip(g, id === 'zoom' || id === 'hyper' ? sx + Math.sin(time * 5) * 22 : sx, sy, k, id === 'zoom' || id === 'hyper' ? Math.cos(time * 5) * 0.25 : 0, G, time);
+    if (id === 'tiny') { g.save(); g.setLineDash([3, 4]); g.lineWidth = 1.4; g.strokeStyle = '#999'; g.beginPath(); g.arc(sx, sy - 2, 30, 0, TAU); g.stroke(); g.restore(); }
+    if (G.rocket) for (const sd of G.rocket > 1 ? [-1, 1] : [1]) {
+      const dx = sd * ((G.drone > 1 || (G.drone === 1 && sd > 0)) ? 66 : 40), q = (time * 0.7 + (sd < 0 ? 0.5 : 0)) % 1, isR = CARDS[id].line === 'rocket';
+      if (isR && q < 0.6) { const u = q / 0.6; drawRocket(g, sx + dx + sd * u * 12, sy - u * 90, 0.6, sd * 0.15, time, 1); }
+      else drawRocket(g, sx + dx, sy + 3, 0.6, 0, time, 0.4);
+      if (isR && q >= 0.6 && q < 0.8 && id === 'boom') { g.save(); g.setLineDash([4, 5]); g.lineWidth = 1.8; g.beginPath(); g.arc(sx + dx + sd * 12, sy - 90, 26, 0, TAU); g.stroke(); g.restore(); }
+    }
+    if (id === 'chonky') { const q = (time * 0.9) % 1; drawHeart(g, sx + 34, 44 - q * 16, 7, true); }
+    if (id === 'reload') { g.lineWidth = 1.8; for (const s2 of [-1, 1]) for (let i = 0; i < 3; i++) { const o = ((time * 3 + i / 3) % 1) * 10; g.beginPath(); g.moveTo(sx + s2 * 58, sy - 14 + i * 9); g.lineTo(sx + s2 * (64 + o), sy - 14 + i * 9); g.stroke(); } }
+    if (G.drone) { const pos = G.drone > 1 ? [-1, 1] : [1]; pos.forEach(sd => drawDrone(g, sx + sd * 42, sy + 4 + Math.sin(time * 3 + sd) * 3, 0.75, time, G.zappy));
+      if (id === 'zappy' && Math.floor(time * 3) % 2 === 0) { g.lineWidth = 1.8; g.beginPath(); g.moveTo(sx + 42, sy - 4); g.lineTo(sx + 50, sy - 24); g.lineTo(sx + 40, sy - 34); g.lineTo(sx + 48, sy - 52); g.stroke(); drawFoe(g, sx + 48, 14, 'blob', time, 0.4, 0.1); } }
+  });
+}
+
+// ---------- Flow ----------
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+function startRun() { show('startOv', false); show('brand', true); show('restartBtn', true); resetGame(); state = 'play'; clearInput(); }
+function toMainMenu() {
+  if (state === 'play' || state === 'pick' || state === 'count') saveBest();
+  state = 'start'; clearInput();
+  show('deadOv', false); show('cardOv', false); show('brand', false); show('restartBtn', false);
+  closeEntry(); resetGame(); refreshBoard(diffKey, true); showBestLine(); show('startOv', true);
+}
+function die(cause) {
+  state = 'dying'; deathT = 0; clearInput(); ship.spin = 0; boom(ship.x, shipY(), 50);
+  saveBest();
+  const m = Math.floor(cam.y / UNIT_M).toLocaleString();
+  $('deadMsg').textContent = `${cause === 'wall' ? 'Bonk! Into the canyon wall' : cause === 'rock' ? 'Bonk! An asteroid got you' : cause === 'shot' ? 'Pop! A bubble shot got you' : cause === 'boss' ? 'Ouch! The boss got you' : 'Ouch! A baddie got you'} after ${m} m. You popped ${popped} baddie${popped === 1 ? '' : 's'}.`;
+  $('deadScore').textContent = (newBest ? 'New high score! ' : 'Score: ') + `${score.toLocaleString()} pts`;
+  $('deadBest').textContent = newBest ? '' : `Best on ${diffKey}: ${bestNow.toLocaleString()} pts`;
+  closeEntry(); offerEntry();
+  setTimeout(() => { if (state === 'dying') { state = 'dead'; show('deadOv', true); } }, 1000);
+}
+$('startBtn').onclick = startRun;
+$('againBtn').onclick = () => { closeEntry(); show('deadOv', false); resetGame(); state = 'play'; clearInput(); };
+$('deadMenuBtn').onclick = () => toMainMenu();
+$('howBtn').onclick = () => { show('startOv', false); show('howOv', true); $('howOv').querySelector('.card').scrollTop = 0; };
+$('howClose').onclick = () => { show('howOv', false); show('startOv', true); };
+let restartArmed = null;
+function disarmRestart() { clearTimeout(restartArmed); restartArmed = null; $('restartBtn').classList.remove('armed'); $('restartBtn').querySelector('span').textContent = 'restart'; }
+$('restartBtn').onclick = e => {
+  e.currentTarget.blur();
+  if (!restartArmed) { $('restartBtn').classList.add('armed'); $('restartBtn').querySelector('span').textContent = 'sure?'; restartArmed = setTimeout(disarmRestart, 2500); return; }
+  disarmRestart(); toMainMenu();
+};
+$('restartBtn').addEventListener('pointerdown', e => e.stopPropagation());
+const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- Leaderboard (same setup as the other games, its own boards) ----------
+const FIREBASE = { apiKey:'AIzaSyD6hux9hQsFsfnYTGCTbo4EBDbfo8O8my8', projectId:'doodle-games-8beba' };
+const LB_ON = !!(FIREBASE.apiKey && FIREBASE.projectId);
+const BOARD = 'space1_';                                 // space1_easy / space1_normal / space1_hard
+const lbCache = {};
+const fsURL = p => `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents${p}?key=${FIREBASE.apiKey}`;
+const savedName = () => { try { for (const key of ['doodle_name', 'evo_name']) { const n = localStorage.getItem(key); if (/^[A-Z]{3}$/.test(n)) return n; } } catch (_) {} return ''; };
+function loadRec(k) { try { const r = JSON.parse(localStorage.getItem('space1_bestrec_' + k)); return r && r.score > 0 ? r : null; } catch (_) { return null; } }
+function saveRec(k, r) { try { localStorage.setItem('space1_bestrec_' + k, JSON.stringify(r)); } catch (_) {} }
+async function fetchBoard(k, n = 3) {
+  const r = await fetch(fsURL(':runQuery'), { method:'POST', headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({ structuredQuery:{ from:[{ collectionId:BOARD + k }], orderBy:[{ field:{ fieldPath:'score' }, direction:'DESCENDING' }], limit:n } }) });
+  if (!r.ok) throw new Error('board ' + r.status);
+  const out = [];
+  for (const row of await r.json()) {
+    try {
+      const f = row.document.fields, name = f.name.stringValue, sc = parseInt(f.score.integerValue, 10);
+      if (!/^[A-Z]{3}$/.test(name) || !(sc > 0)) continue;
+      const muts = ((f.muts && f.muts.arrayValue && f.muts.arrayValue.values) || []).map(v => v.stringValue).filter(m => CARDS[m]);
+      out.push({ name, score: sc, muts });
+    } catch (_) {}
+  }
+  return out;
+}
+async function submitScore(k, e) {
+  const muts = (e.muts || []).length ? { arrayValue:{ values: e.muts.map(m => ({ stringValue:m })) } } : { arrayValue:{} };
+  const r = await fetch(fsURL('/' + BOARD + k), { method:'POST', headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({ fields:{ name:{ stringValue:e.name }, score:{ integerValue:String(e.score) }, muts, top:{ booleanValue:false }, v:{ stringValue:VERSION } } }) });
+  if (!r.ok) throw new Error('save ' + r.status);
+}
+function refreshBoard(k, force) {
+  if (!LB_ON) return;
+  const c = lbCache[k];
+  if (!force && c && Date.now() - c.at < 30000) return;
+  fetchBoard(k).then(list => { lbCache[k] = { list, at:Date.now() }; if (k === diffKey) showBestLine(); })
+    .catch(() => { if (k === diffKey && !lbCache[k]) $('lbNote').textContent = 'leaderboard is napping, try again later'; });
+}
+let boardKey = 'normal';
+function showBoard(k) {
+  boardKey = k;
+  document.querySelectorAll('#boardDiffs .diff').forEach(b => b.classList.toggle('on', b.dataset.b === k));
+  const box = $('t10'); box.innerHTML = ''; box.scrollTop = 0; $('boardNote').textContent = 'loading...';
+  fetchBoard(k, 10).then(list => {
+    if (boardKey !== k) return;
+    $('boardNote').textContent = list.length ? '' : 'nobody yet. Be the first!';
+    const rec = loadRec(k);
+    for (let i = 0; i < 10; i++) {
+      const e = list[i], r = document.createElement('div');
+      r.className = 't10row' + (e ? '' : ' empty') + (e && rec && rec.name === e.name && rec.score === e.score ? ' me' : '');
+      r.innerHTML = `<i>${['1st', '2nd', '3rd'][i] || (i + 1) + 'th'}</i><canvas width="192" height="112"></canvas><b>${e ? e.name : '???'}</b><span>${e ? e.score.toLocaleString() : ''}</span>`;
+      box.appendChild(r);
+      const c = r.querySelector('canvas'); if (e) drawFit(c, e.muts); else drawQuestion(c);
+    }
+    lbCache[k] = { list:list.slice(0, 3), at:Date.now() };
+  }).catch(() => { if (boardKey === k) $('boardNote').textContent = 'leaderboard is napping, try again later'; });
+}
+$('lbMore').onclick = () => { show('startOv', false); show('boardOv', true); showBoard(diffKey); };
+$('boardBack').onclick = () => { show('boardOv', false); showBestLine(); show('startOv', true); };
+document.querySelectorAll('#boardDiffs .diff').forEach(b => b.onclick = () => showBoard(b.dataset.b));
+function showBestLine() {
+  $('lbHead').textContent = `Top 3 on ${diffKey}`;
+  const c = lbCache[diffKey], list = c ? c.list : [];
+  $('lbMore').classList.toggle('hidden', !LB_ON);
+  $('lbNote').textContent = !LB_ON ? 'leaderboard coming soon!' : c ? (list.length ? '' : 'nobody yet. Be the first!') : 'loading...';
+  const row = $('lbRow'); row.innerHTML = '';
+  ['1st', '2nd', '3rd'].forEach((place, i) => {
+    const e = list[i], d = document.createElement('div'); d.className = 'lbc' + (e ? '' : ' empty');
+    d.innerHTML = `<i>${place}</i><canvas width="168" height="112"></canvas><b>${e ? e.name : '???'}</b><span>${e ? e.score.toLocaleString() : ''}</span>`;
+    row.appendChild(d);
+    const cvs = d.querySelector('canvas'); if (e) drawFit(cvs, e.muts); else drawQuestion(cvs);
+  });
+  const rec = loadRec(diffKey), b = Math.max(loadBest(diffKey), rec ? rec.score : 0), you = $('youRow');
+  if (b > 0) {
+    const same = rec && rec.score >= b;
+    you.innerHTML = `<i>your best</i><canvas width="120" height="80"></canvas><b>${same && rec.name ? rec.name : '???'}</b><span>${b.toLocaleString()}</span>`;
+    drawFit(you.querySelector('canvas'), same && rec.muts ? rec.muts : []);
+  } else you.innerHTML = `<i>your best: no score yet on ${diffKey}</i>`;
+  refreshBoard(diffKey);
+}
+let entryRun = null;
+const initials = () => [...document.querySelectorAll('#initials input')];
+function offerEntry() {
+  const s = score, k = diffKey, mine = s > 0 && s > bestAtStart, c = lbCache[k];
+  const onBoard = LB_ON && s > 0 && (!c || c.list.length < 3 || s > c.list[c.list.length - 1].score);
+  const muts = [...ship.got];
+  if (mine) saveRec(k, { score:s, name:savedName(), muts });
+  const box = $('entry');
+  if (!mine && !onBoard) { box.classList.add('hidden'); return; }
+  entryRun = { k, score:s, mine, muts };
+  $('deadBest').after(box);
+  $('entryMsg').textContent = onBoard && c ? 'You made the top 3!' : '';
+  drawFit($('entryArt'), muts);
+  const n = savedName(); initials().forEach((inp, i) => { inp.value = n[i] || ''; inp.disabled = false; });
+  $('initials').classList.remove('hidden'); $('entryAsk').classList.remove('hidden');
+  $('saveBtn').classList.remove('hidden'); $('saveBtn').disabled = false; $('saveNote').textContent = '';
+  box.classList.remove('hidden'); $('deadOv').querySelector('.card').classList.add('entering');
+  $('againBtn').className = 'btn small';
+}
+function closeEntry() { document.querySelectorAll('.entering').forEach(c => c.classList.remove('entering')); $('entry').classList.add('hidden'); entryRun = null; $('againBtn').className = 'btn'; }
+initials().forEach((inp, i, all) => {
+  inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g, '').slice(-1); if (inp.value && i < 2) all[i + 1].focus(); });
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Backspace' && !inp.value && i > 0) { all[i - 1].focus(); all[i - 1].value = ''; e.preventDefault(); }
+    if (e.key === 'Enter') { e.preventDefault(); $('saveBtn').click(); }
+  });
+  inp.addEventListener('focus', () => inp.select());
+});
+$('saveBtn').onclick = async () => {
+  if (!entryRun) return;
+  const name = initials().map(i => i.value).join('');
+  if (!/^[A-Z]{3}$/.test(name)) { $('saveNote').textContent = 'three letters please!'; return; }
+  const run = entryRun; try { localStorage.setItem('doodle_name', name); } catch (_) {}
+  if (run.mine) { const r = loadRec(run.k); if (r && r.score === run.score) saveRec(run.k, { ...r, name }); }
+  $('saveBtn').disabled = true; initials().forEach(i => { i.disabled = true; i.blur(); });
+  if (LB_ON) {
+    $('saveNote').textContent = 'saving...';
+    try { await submitScore(run.k, { name, score:run.score, muts:run.muts }); $('saveNote').textContent = 'Saved! Look for it on the main menu!'; }
+    catch (_) { $('saveNote').textContent = "Couldn't reach the leaderboard, but it's saved on this device."; }
+    delete lbCache[run.k]; refreshBoard(run.k, true);
+  } else $('saveNote').textContent = 'Saved on this device!';
+  $('saveBtn').classList.add('hidden'); $('initials').classList.add('hidden'); $('entryAsk').classList.add('hidden');
+  if (entryRun === run) entryRun = null;
+};
+function setDiff(k) {
+  diffKey = k; DIFF = DIFFS[k];
+  document.querySelectorAll('#diffs .diff').forEach(b => b.classList.toggle('on', b.dataset.d === k));
+  try { localStorage.setItem('space_diff', k); } catch (_) {}
+  if (state === 'start') resetGame();
+  showBestLine();
+}
+document.querySelectorAll('#diffs .diff').forEach(b => b.onclick = () => setDiff(b.dataset.d));
+function setSides(right, save = true) {                 // only saved when you tap, so the default can change later
+  swapped = right; if (save) try { localStorage.setItem('space_swap2', right ? '1' : '0'); } catch (_) {}
+  document.querySelectorAll('#sides .diff').forEach(b => b.classList.toggle('on', (b.dataset.s === 'right') === right));
+}
+document.querySelectorAll('#sides .diff').forEach(b => b.onclick = () => setSides(b.dataset.s === 'right'));
+setSides(swapped, false);
+if (!touch) $('sides').classList.add('hidden');
+$('ctrlHint').textContent = touch ? 'Drag on the joystick side to fly, hold pew! to shoot' : 'WASD or arrows to fly, hold Space to pew';
+
+// ---------- Input ----------
+// Touch: a press on the joystick half of the screen becomes the joystick (centred on its home spot if you touch near it,
+// otherwise right where your thumb lands). A press on the other half holds pew.
+const stick = { id: null, ox: 0, oy: 0 }, firePtrs = new Set();
+function clearInput() { stick.id = null; firePtrs.clear(); keys.clear(); input.mx = input.my = 0; input.fire = false; input.rocket = false; }
+function stickMove(x, y) {
+  const r = padR(); let dx = (x - stick.ox) / r, dy = -(y - stick.oy) / r; const l = Math.hypot(dx, dy);
+  if (l > 1) { dx /= l; dy /= l; }
+  const dz = 0.12, m = Math.hypot(dx, dy); if (m < dz) { dx = dy = 0; } else { const k = (m - dz) / (1 - dz) / m; dx *= k; dy *= k; }
+  input.mx = dx; input.my = dy;
+}
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play' && state !== 'count') return;
+  if (gear().rocket) { const [bx, by, br] = rocketBtn(); if (Math.hypot(e.clientX - bx, e.clientY - by) < br * 1.25) { input.rocket = true; e.preventDefault(); return; } }
+  const stickSide = (e.clientX < W / 2) !== swapped;
+  if (stickSide && stick.id === null) {
+    stick.id = e.pointerId; const hx = stickHome(), hy = padY();
+    if (Math.hypot(e.clientX - hx, e.clientY - hy) < padR() * 1.8) { stick.ox = hx; stick.oy = hy; } else { stick.ox = e.clientX; stick.oy = e.clientY; }
+    stickMove(e.clientX, e.clientY);
+  } else if (!stickSide) { firePtrs.add(e.pointerId); input.fire = true; }
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault();
+});
+cv.addEventListener('pointermove', e => { if (e.pointerId === stick.id) stickMove(e.clientX, e.clientY); });
+const endPtr = e => {
+  if (e.pointerId === stick.id) { stick.id = null; input.mx = input.my = 0; }
+  firePtrs.delete(e.pointerId); input.fire = firePtrs.size > 0;
+};
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+const keys = new Set();
+const KEYS = { ArrowLeft:'L', KeyA:'L', ArrowRight:'R', KeyD:'R', ArrowUp:'U', KeyW:'U', ArrowDown:'D', KeyS:'D', Space:'F', KeyJ:'F', KeyK:'F' };
+function keyDir() { let x = 0, y = 0; if (keys.has('L')) x--; if (keys.has('R')) x++; if (keys.has('U')) y++; if (keys.has('D')) y--; const l = Math.hypot(x, y) || 1; return [x / l, y / l]; }
+const keyFire = () => keys.has('F');
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyR' && state === 'play') { input.rocket = true; e.preventDefault(); return; }
+  if (state === 'pick') {
+    const n = /^(Digit|Numpad)[1-9]$/.test(e.code) ? +e.code.slice(-1) - 1 : undefined;
+    if (n !== undefined && cardShown[n]) { e.preventDefault(); takeCard(cardShown[n].id); }
+    if (KEYS[e.code] || e.code === 'Enter') e.preventDefault();
+    return;
+  }
+  if (e.code === 'Enter' || (e.code === 'Space' && state !== 'play' && state !== 'count')) {
+    for (const [ov, sel] of [['howOv', '#howClose'], ['boardOv', '#boardBack'], ['startOv', '#startBtn'], ['deadOv', '#againBtn']])
+      if (!$(ov).classList.contains('hidden')) { e.preventDefault(); document.querySelector(sel).click(); return; }
+  }
+  if (KEYS[e.code] && (state === 'play' || state === 'count')) { keys.add(KEYS[e.code]); e.preventDefault(); }
+});
+window.addEventListener('keyup', e => { if (KEYS[e.code]) keys.delete(KEYS[e.code]); });
+window.addEventListener('blur', clearInput);
+
+// ---------- Loop ----------
+resetGame();
+setDiff(diffKey);
+/*@test-hook*/
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+  if (W > 0 && H > 0) { update(dt); render(); drawOverlayArt(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
