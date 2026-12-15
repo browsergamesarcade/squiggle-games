@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Squiggle Space Game v11.9</title>
+<title>Squiggle Space Game v12.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
@@ -170,10 +170,10 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <body>
 <canvas id="game"></canvas>
 <div id="safe"></div>
-<div id="brand" class="hidden"><div class="t">Squiggle Space Game</div><div class="v">v11.9</div></div>
+<div id="brand" class="hidden"><div class="t">Squiggle Space Game</div><div class="v">v12.0</div></div>
 
 <div class="overlay" id="startOv"><div class="card">
-  <h1>Squiggle Space Game</h1><div class="ver">v11.9</div>
+  <h1>Squiggle Space Game</h1><div class="ver">v12.0</div>
   <canvas id="startArt" width="400" height="240"></canvas>
   <p>Zoom up through space!<br>Pew the grumpy baddies,<br>dodge the rocks, squeeze the gaps.</p>
   <div class="diffs" id="diffs">
@@ -207,6 +207,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   <p>Your little rocket zooms up and up through space and never stops! Pew as many baddies as you can and see how far you can fly.</p>
   <h3>Pew pew!</h3>
   <p>Grumpy <b>saucers</b>, wobbly <b>blobs</b> and big <b>Chonkers</b> come at you from above. Pew them for points! Saucers and Chonkers shoot little bubbles back at you, so dodge those too. Asteroids break into bits if you pew them enough.</p>
+  <p>Look out for the wiggly <b>Chompy Worm</b>: every pew pops off a bit of its body, so keep pewing until it's all gone, and dodge when it lunges in for a chomp! <b>Zippy Fighters</b> zip about and fire three shots at a time. On planets, <b>Rocket Grumps</b> sit on the canyon walls and fire slow rockets at you. Pew the rockets to pop them!</p>
   <h3>Watch out!</h3>
   <p>You have <b>3 hearts</b> (or 4 with a Chonky Ship). Bumping into a baddie, an asteroid, a bubble shot or a canyon wall costs a heart, and then you blink for a moment while you're safe. Lose all three and it's game over.</p>
   <h3>Planets</h3>
@@ -217,7 +218,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   <p>Pewing baddies fills your <b>XP bar</b>. When it's full you level up and pick a <b>card</b>. Each card adds something to your ship, and you can see it on your rocket!</p>
   <p>There are lots of kinds: <b>blasters</b>, <b>defence</b>, <b>engines</b>, <b>drone buddies</b>, <b>rockets</b> and more. Each starts with one card. Then come upgrades, and where a line splits in two, <b>picking one closes off the other</b>. Keep pewing to keep levelling up, but the splits mean you'll never get everything. Pick the build that suits you!</p>
   <h3>Score</h3>
-  <p>Saucers, blobs, Chonkers and asteroids all score points. The further you fly, the faster it gets. Beat the <b>top 3</b> (or your own best) and pop in your 3 letters for the leaderboard. Your ship shows up there with its whole build!</p>
+  <p>Every baddie and asteroid scores points. The further you fly, the faster it gets. Beat the <b>top 3</b> (or your own best) and pop in your 3 letters for the leaderboard. Your ship shows up there with its whole build!</p>
   <h3>Controls</h3>
   <div class="ctrls">
     <div class="ctrl"><b>Phone</b><p>Touch and drag on the <b>joystick side</b> to fly. Hold the <b>pew!</b> side to shoot. With a <b>Homing Rocket</b>, tap the <b>rocket!</b> button above pew. You can swap the sides on the main menu. Tap a card to pick it.</p></div>
@@ -273,7 +274,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <script>
 (() => {
 'use strict';
-const VERSION = '11.9';
+const VERSION = '12.0';
 const TAU = Math.PI * 2, FONT = "'Gaegu','Comic Sans MS',cursive", INK = '#111';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -750,6 +751,78 @@ function drawFoe(g, x, y, kind, t, k = 1, hurt = 0) {
   g.restore();
 }
 
+// ---------- v12.0 baddie drawings (from the approved sample) ----------
+function foeEyes(g, x, ey, s, ouch) {
+  if (ouch) { g.lineWidth = 1.8; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x + d * 7 * s, ey - 2.5 * s); g.lineTo(x + d * 3 * s, ey); g.lineTo(x + d * 7 * s, ey + 2.5 * s); g.stroke(); } }
+  else for (const ex of [-5 * s, 5 * s]) { g.beginPath(); g.ellipse(x + ex, ey, 1.9 * s, 2.3 * s, 0, 0, TAU); g.fillStyle = INK; g.fill(); }
+  g.lineWidth = 1.8; g.beginPath(); g.moveTo(x - 8 * s, ey - 6 * s); g.lineTo(x - 2.5 * s, ey - 3.5 * s); g.moveTo(x + 8 * s, ey - 6 * s); g.lineTo(x + 2.5 * s, ey - 3.5 * s); g.stroke();
+}
+// Chompy Worm: pts = screen points [head, seg1..], a = head's facing (screen radians), open = jaw 0..1, k = scale
+function drawWorm(g, pts, a, open, t, ouch, k) {
+  g.save(); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let i = pts.length - 1; i >= 1; i--) {
+    const [x, y] = pts[i], r = (12.5 - i * 0.7) * k, last = i === pts.length - 1, [px, py] = pts[i - 1], sa = Math.atan2(y - py, x - px);
+    g.lineWidth = 2.2; for (const s of [-1, 1]) { const la = sa + s * Math.PI / 2, w = Math.sin(t * 9 + i * 1.3) * 3 * k;
+      g.beginPath(); g.moveTo(x + Math.cos(la) * r * 0.85, y + Math.sin(la) * r * 0.85); g.lineTo(x + Math.cos(la) * (r + 4 * k) + Math.cos(sa) * w * 0.6, y + Math.sin(la) * (r + 4 * k) + Math.sin(sa) * w * 0.6); g.stroke(); }
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.8; g.stroke();
+    g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r * 0.55, sa + 2.2, sa + 4.1); g.stroke();
+    if (last) { g.lineWidth = 2.2; g.beginPath(); g.moveTo(x + Math.cos(sa) * r, y + Math.sin(sa) * r); g.quadraticCurveTo(x + Math.cos(sa) * (r + 6 * k) + Math.sin(t * 6) * 3 * k, y + Math.sin(sa) * (r + 6 * k), x + Math.cos(sa + 0.4) * (r + 10 * k), y + Math.sin(sa + 0.4) * (r + 10 * k)); g.stroke(); }
+  }
+  const [hx, hy] = pts[0];
+  g.save(); g.translate(hx, hy); g.rotate(a + Math.PI / 2); g.scale(0.78 * k, 0.78 * k);
+  if (ouch) g.translate(Math.sin(t * 90) * 2, 0);
+  g.lineWidth = 2; for (const s of [-1, 1]) { const w = Math.sin(t * 4 + s) * 3; g.beginPath(); g.moveTo(s * 8, 8); g.quadraticCurveTo(s * 20, 10 + w, s * 24, 20 + w); g.stroke(); g.beginPath(); g.arc(s * 24, 23 + w, 3, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke(); }
+  const o = 0.15 + open * 0.75;
+  for (const s of [-1, 1]) { g.save(); g.rotate(s * o * 0.6); g.beginPath(); g.moveTo(s * 6, -14); g.quadraticCurveTo(s * 16, -28, s * 4, -36); g.quadraticCurveTo(s * 9, -26, s * 2, -18); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke(); g.restore(); }
+  g.beginPath(); g.ellipse(0, 0, 18, 20, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.stroke();
+  foeEyes(g, 0, -3, 1, ouch);
+  if (open > 0.3) { g.beginPath(); g.ellipse(0, -12, 5 * open, 4 * open, 0, 0, TAU); g.fillStyle = INK; g.fill(); }
+  else { g.lineWidth = 1.8; g.beginPath(); g.moveTo(-3, -11); g.quadraticCurveTo(0, -8, 3, -11); g.stroke(); }
+  g.restore(); g.restore();
+}
+// Zippy Fighter: a swept-wing dart, nose down, grumpy pilot; muzzle = which gun is flashing (-1 left, 1 right, 0 none)
+function drawFighter(g, x, y, k, tilt, t, ouch, muzzle) {
+  g.save(); g.translate(x, y); g.rotate(tilt); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (ouch) g.translate(Math.sin(t * 90) * 2, 0);
+  for (const s of [-1, 1]) { const f = 1 + 0.25 * Math.sin(t * 31 + s) + 0.15 * Math.sin(t * 47 + s * 2);
+    g.beginPath(); g.moveTo(s * 7 - 4, -16); g.quadraticCurveTo(s * 7 - 4, -16 - 9 * f, s * 7, -16 - 16 * f); g.quadraticCurveTo(s * 7 + 4, -16 - 9 * f, s * 7 + 4, -16); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.stroke(); }
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.moveTo(s * 8, -12); g.lineTo(s * 34, -4); g.lineTo(s * 32, 6); g.lineTo(s * 10, 8); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.8; g.stroke();
+    g.beginPath(); g.rect(s * 30 - 2.5, 2, 5, 12); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.2; g.stroke();
+    g.lineWidth = 1.6; g.beginPath(); g.moveTo(s * 14, -6); g.lineTo(s * 26, -2); g.stroke();
+    if (muzzle === s) { g.lineWidth = 1.8; for (const a of [-0.6, 0, 0.6]) { g.beginPath(); g.moveTo(s * 30 + Math.sin(a) * 4, 17 + Math.cos(a) * 4); g.lineTo(s * 30 + Math.sin(a) * 9, 17 + Math.cos(a) * 9); g.stroke(); } }
+  }
+  g.beginPath(); g.moveTo(0, 28); g.quadraticCurveTo(13, 8, 11, -16); g.lineTo(-11, -16); g.quadraticCurveTo(-13, 8, 0, 28); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.stroke();
+  g.beginPath(); g.moveTo(0, -16); g.lineTo(0, -26); g.lineTo(5, -16); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke();
+  g.beginPath(); g.arc(0, 2, 8.5, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke();
+  foeEyes(g, 0, 3, 0.6, ouch);
+  g.restore();
+}
+// Rocket Grump: a bunker on the canyon rim; drawn with +x pointing into the canyon, aim = tube angle (screen, +y down)
+function drawLauncher(g, x, y, k, aim, t, ouch, loaded, recoil) {
+  g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (ouch) g.translate(Math.sin(t * 90) * 2, 0);
+  g.save(); g.translate(14, 0); g.rotate(aim); g.translate(-recoil * 6, 0);
+  if (loaded) { g.save(); g.translate(42, 0); g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(-5.5, 0); g.quadraticCurveTo(-5, -12, 0, -16); g.quadraticCurveTo(5, -12, 5.5, 0); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke(); g.restore(); }
+  g.beginPath(); g.rect(0, -8, 40, 16); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.8; g.stroke();
+  g.beginPath(); g.moveTo(40, -10); g.lineTo(40, 10); g.lineWidth = 3.4; g.stroke();
+  g.lineWidth = 1.6; g.beginPath(); g.moveTo(12, -8); g.lineTo(12, 8); g.moveTo(26, -8); g.lineTo(26, 8); g.stroke();
+  g.restore();
+  g.beginPath(); g.moveTo(-4, -26); g.quadraticCurveTo(30, -28, 30, 0); g.quadraticCurveTo(30, 28, -4, 26); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3.2; g.stroke();
+  g.lineWidth = 1.6; for (const yy of [-16, 16]) { g.beginPath(); g.arc(3, yy, 2, 0, TAU); g.stroke(); }
+  g.save(); g.translate(14, 0); g.rotate(-Math.PI / 2); foeEyes(g, 0, 0, 0.8, ouch); g.restore();
+  const on = Math.floor(t * 3) % 2 === 0; g.lineWidth = 2; g.beginPath(); g.moveTo(-2, -24); g.lineTo(-8, -32); g.stroke(); g.beginPath(); g.arc(-10, -35, 3.5, 0, TAU); g.fillStyle = on ? INK : '#fff'; g.fill(); g.stroke();
+  g.restore();
+}
+function drawBaddie(g, f, SX, SY, s) {
+  const t = time + f.seed;
+  if (f.kind === 'worm') { drawWorm(g, f.pts.slice(0, f.segs + 1).map(p => [SX(p[0]), SY(p[1])]), f.sa, f.open, t, f.hurt > 0, s); return; }
+  if (f.kind === 'fighter') { drawFighter(g, SX(f.x), SY(f.y), 0.85 * s, f.tilt, t, f.hurt > 0, f.muzT > 0 ? f.muz : 0); return; }
+  if (f.kind === 'launcher') { g.save(); g.translate(SX(f.rim), SY(f.y)); if (f.side > 0) g.scale(-1, 1);
+    drawLauncher(g, 0, 0, 0.85 * s, f.aim, t, f.hurt > 0, f.since > 1.2, f.since < 0.3 ? 1 - f.since / 0.3 : 0); g.restore(); return; }
+  drawFoe(g, SX(f.x), SY(f.y), f.kind, t, s, f.hurt);
+}
+
 // ---------- The level: zones of open space and planet canyons, built a little ahead ----------
 // world: x across (0 = middle of the screen), y up. The view scrolls up at cam.v.
 let zones = [], genY = 0, zoneN = 0, rocks = [], foes = [];
@@ -769,15 +842,17 @@ function addZone() {
     if (zoneN > 1 && rnd() < 0.5 + 0.3 * prog) feats.push('fork');
     if (zoneN > 1 && rnd() < 0.3 * prog) feats.push('ravine');
     if (feats.length > 1 && rnd() < 0.5) feats.reverse();
-    let cur = y0 + 800;
+    let cur = y0 + 1100;                                   // v12.0: planets about a third longer (was 800 in, 700 gaps, 2200 min)
     for (const kind of feats) {
       if (kind === 'ravine') { const L = 900 + rnd() * 600;          // a long, narrow, wiggly ravine
-        sq.push({ type: 'ravine', y: cur, len: L, hw: lerp(DIFF.squeeze + 22, DIFF.squeeze, prog), A: 45 + rnd() * 25, P: 160 + rnd() * 40, ph: rnd() * TAU }); cur += L + 700; }
+        sq.push({ type: 'ravine', y: cur, len: L, hw: lerp(DIFF.squeeze + 22, DIFF.squeeze, prog), A: 45 + rnd() * 25, P: 160 + rnd() * 40, ph: rnd() * TAU }); cur += L + 1100; }
       else { const L = 1200 + rnd() * 400;                            // the canyon opens up round a rock island: pick a side
-        sq.push({ type: 'fork', y: cur, len: L, hw: 205, iw: 55 + rnd() * 20, ic: (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 22) }); cur += L + 700; }
+        sq.push({ type: 'fork', y: cur, len: L, hw: 205, iw: 55 + rnd() * 20, ic: (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 22) }); cur += L + 1100; }
     }
-    const len = Math.max(2200, cur - y0 + 700);         // room for the last feature to blend out before the canyon opens up
+    const len = Math.max(3000, cur - y0 + 900);         // room for the last feature to blend out before the canyon opens up
     zones.push({ type:'planet', y0, y1: y0 + len, P, A, ph, sq, hw: 175 + rnd() * 40, theme: Math.floor(zoneN / 2) % THEMES.length });   // v9.0: planet k is followed by boss k, so it wears that boss's theme
+    for (let y = y0 + 700; y < y0 + len - 700; y += (650 + rnd() * 550) / DIFF.foes) if (rnd() < 0.55) {   // v12.0: Rocket Grumps sit on the canyon rim
+      const f = makeFoe('launcher', 0, y); f.side = rnd() < 0.5 ? -1 : 1; placeLauncher(f); foes.push(f); }
     genY += len;
   }
   const isPlanet = zones[zones.length - 1].type === 'planet';
@@ -786,15 +861,34 @@ function addZone() {
   for (let y = z.y0 + (zoneN === 0 ? 500 : 250); y < z.y1 - 150; y += (360 + rnd() * 300) / DIFF.foes) {
     const nw = 1 + Math.floor(rnd() * (1.6 + 1.6 * prog)), chonk = prog > 0.12 && rnd() < 0.08 + 0.18 * prog;
     if (chonk) { foes.push(makeFoe('chonk', (rnd() - 0.5) * 120, y + 40)); continue; }
+    const roll = zoneN > 0 ? rnd() : 1;                 // v12.0: Chompy Worms and Zippy Fighters join the waves after the first stretch
+    if (roll < 0.1 + 0.05 * prog) { foes.push(makeFoe('worm', (rnd() - 0.5) * 160, y + 20)); continue; }
+    if (roll < 0.24 + 0.08 * prog) { const n = prog > 0.3 && rnd() < 0.4 ? 2 : 1; for (let i = 0; i < n; i++) foes.push(makeFoe('fighter', (i - (n - 1) / 2) * 150 + (rnd() - 0.5) * 60, y + i * 70)); continue; }
     const kind = zoneN === 0 && y < 900 ? 'blob' : rnd() < 0.5 ? 'saucer' : 'blob';
     for (let i = 0; i < nw; i++) foes.push(makeFoe(kind, (i - (nw - 1) / 2) * 70 + (rnd() - 0.5) * 120, y + i * 26));
   }
   if (isPlanet) { zones.push({ type:'boss', y0: genY, y1: genY + 900 }); genY += 900; }   // v2.0: a boss waits at the end of every planet
   zoneN++;
 }
+const FOE_HP = { blob: 1, saucer: 2, chonk: 10, worm: 1, fighter: 3, launcher: 4 };
+const FOE_R = { chonk: 40, worm: 14, fighter: 24, launcher: 18 };
+const FOE_PTS = { blob: 30, saucer: 50, chonk: 300, worm: 120, fighter: 80, launcher: 150 };
+const FOE_XP = { blob: 1, saucer: 2, chonk: 8, worm: 5, fighter: 3, launcher: 4 };
+const WORM_SEGS = 5;
 function makeFoe(kind, x, y) {
-  const hpBase = { blob: 1, saucer: 2, chonk: 10 }[kind], prog = clamp(y / 30000, 0, 1);
-  return { kind, x0: x, x, y, ph: rnd() * TAU, hp: Math.max(1, Math.round(hpBase * DIFF.hp * (1 + prog * 0.8))), fireT: 1 + rnd() * 2, hurt: 0, r: kind === 'chonk' ? 40 : 22, seed: Math.floor(rnd() * 1e6) };
+  const hpBase = FOE_HP[kind], prog = clamp(y / 30000, 0, 1);
+  const f = { kind, x0: x, x, y, ph: rnd() * TAU, hp: Math.max(1, Math.round(hpBase * DIFF.hp * (1 + prog * 0.8))), fireT: 1 + rnd() * 2, hurt: 0, r: FOE_R[kind] || 22, seed: Math.floor(rnd() * 1e6) };
+  if (kind === 'worm') { f.segs = WORM_SEGS; f.pts = []; for (let i = 0; i <= WORM_SEGS; i++) f.pts.push([x, y + i * 15]); f.bx = x; f.by = y; f.lg = -1; f.chT = 2 + rnd() * 2; f.sa = Math.PI / 2; f.open = 0.15; }
+  if (kind === 'fighter') { f.zx0 = f.zx1 = x; f.zt = 1; f.shot = 3; f.burst = -1; f.tilt = 0; f.muz = 0; f.muzT = 0; }
+  if (kind === 'launcher') { f.aim = 0.8; f.fireT = 1.5 + rnd() * 2; f.since = 9; }
+  return f;
+}
+// v12.0: a Rocket Grump sits on the canyon rim (f.rim), its middle a little way into the canyon
+function placeLauncher(f) { const [l, r] = walls(f.y); f.rim = f.side < 0 ? l : r; f.x = f.rim - f.side * 12; }
+// v12.0: is (x, y) touching this baddie? Chompy Worm counts its head and every body segment it has left
+function foeHit(f, x, y, pad) {
+  if (f.kind === 'worm') { for (let i = 0; i <= f.segs; i++) { const p = f.pts[i]; if (Math.hypot(p[0] - x, p[1] - y) < (i ? 11 : 14) + pad) return true; } return false; }
+  return Math.hypot(f.x - x, f.y - y) < f.r * 0.8 + pad;
 }
 function zoneAt(y) { for (const z of zones) if (y >= z.y0 && y < z.y1) return z; return null; }
 // the canyon walls at height y: [left edge, right edge, how built-up they are (0 = open space, 1 = full canyon)]
@@ -933,6 +1027,9 @@ function update(dt) {
     if (f.gone) continue;
     const near = f.y < cam.y + base / s + 60;           // only start moving once they're nearly on screen
     f.hurt = Math.max(0, f.hurt - dt);
+    if (f.kind === 'launcher') { updateLauncher(f, dt, sy); continue; }
+    if (f.kind === 'worm' && near) { f.t = (f.t || 0) + dt; updateWorm(f, dt, sy); continue; }
+    if (f.kind === 'fighter' && near) { f.t = (f.t || 0) + dt; updateFighter(f, dt, sy, halfW); continue; }
     if (near) {
       f.t = (f.t || 0) + dt;
       if (f.kind === 'saucer') { f.x = f.x0 + Math.sin(f.ph + f.t * 1.6) * 80; f.y -= 25 * dt; }
@@ -966,13 +1063,13 @@ function update(dt) {
     let big = null; for (const e of ebullets) if ((e.yarn || e.rocket) && !e.gone && Math.hypot(b.x - e.x, b.y - e.y) < (e.r || 10) + 5) { big = e; break; }
     if (big) { b.hit = true; spark(b.x, b.y); big.hp -= b.d; if (big.hp <= 0) { big.gone = true; boom(big.x, big.y, big.r || 12); addScore(big.yarn ? 40 : 25); pop2(big.x, big.y, big.yarn ? '+40' : '+25'); } continue; }
     if (boss && bossHit(b.x, b.y, 4)) { b.hit = true; damageBoss(b.d); spark(b.x, b.y); continue; }
-    for (const f of foes) if (!f.gone && Math.abs(b.x - f.x) < f.r + 4 && Math.abs(b.y - f.y) < f.r + 6) { b.hit = true; damageFoe(f, b.d); spark(b.x, b.y); break; }
+    for (const f of foes) if (!f.gone && (f.kind === 'worm' ? foeHit(f, b.x, b.y, 4) : Math.abs(b.x - f.x) < f.r + 4 && Math.abs(b.y - f.y) < f.r + 6)) { b.hit = true; damageFoe(f, b.d); spark(b.x, b.y); break; }
     if (b.hit) continue;
     for (const r of rocks) if (!r.gone && Math.hypot(b.x - r.x, b.y - r.y) < r.r + 4) { b.hit = true; damageRock(r, b.d); spark(b.x, b.y); break; }
   }
   const sr = 17 * sz;
-  for (const f of foes) if (!f.gone && Math.hypot(f.x - ship.x, f.y - sy) < f.r * 0.8 + sr) {
-    if (f.kind !== 'chonk') killFoe(f, true); hurt('foe');
+  for (const f of foes) if (!f.gone && foeHit(f, ship.x, sy, sr)) {
+    if (f.kind !== 'chonk' && f.kind !== 'worm') killFoe(f, true); hurt('foe');   // the worm's chomp hurts, but it carries on
   }
   for (const r of rocks) if (!r.gone && Math.hypot(r.x - ship.x, r.y - sy) < r.r * 0.85 + sr) {
     killRock(r, true); hurt('rock');
@@ -983,7 +1080,7 @@ function update(dt) {
     const a = mineAngle(time, i, G.mines), mx = ship.x + Math.cos(a) * MINE_R * sz, my = sy - Math.sin(a) * MINE_R * sz;
     let hit = false;
     xpMult = MINE_XP_MULT;                               // anything a mine finishes off gives double XP
-    for (const f of foes) if (!f.gone && Math.hypot(f.x - mx, f.y - my) < f.r * 0.8 + 9) { if (f.kind === 'chonk') damageFoe(f, 4); else killFoe(f); hit = true; break; }
+    for (const f of foes) if (!f.gone && foeHit(f, mx, my, 9)) { if (f.kind === 'chonk' || f.kind === 'worm') damageFoe(f, 4); else killFoe(f); hit = true; break; }
     if (!hit) for (const r of rocks) if (!r.gone && Math.hypot(r.x - mx, r.y - my) < r.r * 0.85 + 9) { killRock(r); hit = true; break; }
     xpMult = 1;
     if (!hit) for (const b of ebullets) if (!b.gone && Math.hypot(b.x - mx, b.y - my) < 22 + (b.r || 0)) { b.gone = true; hit = true; ship.xp += XP_MINE_SHOT; pop2(mx, my + 24, '+1 xp', true); break; }   // v11.5: grabs shots from a bit further away (was 14)
@@ -1126,10 +1223,82 @@ function dronePos() {
     out.push([ship.x + side * 50 * sz + ship.vx * -0.03, sy + 6 + bob - ship.vy * 0.03]); }
   return out;
 }
-function damageFoe(f, d) { f.hp -= d; f.hurt = 0.15; if (f.hp <= 0) killFoe(f); }
+// ---------- v12.0 baddies ----------
+// Chompy Worm: wanders near the top, body segments follow the head; now and then it lunges at you, jaws snapping
+function updateWorm(f, dt, sy) {
+  f.x0 += clamp(ship.x - f.x0, -1, 1) * 25 * dt;
+  f.bx = f.x0 + Math.sin(f.ph + f.t * 1.1) * 70;
+  f.by += cam.v * dt * (f.t < 3 ? 0.6 : 0.78) + Math.sin(f.t * 2.2) * 20 * dt;   // hangs about up top, drifting down slowly
+  f.chT -= dt;
+  if (f.lg < 0 && f.chT <= 0 && onScreen(f.by) && f.by > sy + 40 && Math.hypot(ship.x - f.bx, sy - f.by) < 360) { f.lg = 0; f.tx = ship.x; f.ty = sy; }
+  let hx = f.bx, hy = f.by; f.open = 0.15 + 0.1 * Math.sin(f.t * 3);
+  if (f.lg >= 0) {                                       // chomp! dart towards where you were, then back
+    f.lg += dt / 0.9;
+    if (f.lg >= 1) { f.lg = -1; f.chT = 3.5 + rnd() * 2; }
+    else { const l = Math.sin(f.lg * Math.PI), dx = f.tx - f.bx, dy = f.ty - f.by, d = Math.hypot(dx, dy) || 1, m = Math.min(d, 200); hx += dx / d * m * l; hy += dy / d * m * l; f.open = Math.abs(Math.sin(f.lg * 12)); }
+  }
+  const [l, r] = walls(hy); hx = clamp(hx, l + 18, r - 18);
+  const isl = island(hy); if (isl && hx + 16 > isl[0] && hx - 16 < isl[1]) hx = hx < (isl[0] + isl[1]) / 2 ? isl[0] - 18 : isl[1] + 18;
+  f.x = hx; f.y = hy; f.pts[0] = [hx, hy];
+  for (let i = 1; i <= WORM_SEGS; i++) {                 // the body follows, each segment staying joined to the one in front
+    const [px, py] = f.pts[i - 1], dx = f.pts[i][0] - px, dy = f.pts[i][1] - py, d = Math.hypot(dx, dy) || 1, m = i === 1 ? 18 : 15;
+    if (d > m) f.pts[i] = [px + dx / d * m, py + dy / d * m];
+  }
+  const p1 = f.pts[1]; f.sa = Math.atan2(-(hy - p1[1]), hx - p1[0]);   // facing, in screen terms
+}
+// Zippy Fighter: zips to a new spot, fires 3 single shots from alternating wing guns, zips again.
+// Each burst starts on the other gun: right-left-right, zip, left-right-left.
+const FIGHTER_ZIP = 0.45, FIGHTER_GAP = 0.25;
+function updateFighter(f, dt, sy, halfW) {
+  f.y += cam.v * dt * (f.t < 3 ? 0.55 : 0.8);            // hangs about up top, like a Chonker
+  f.zt += dt; f.muzT = Math.max(0, f.muzT - dt);
+  if (f.zt < FIGHTER_ZIP) { const q = f.zt / FIGHTER_ZIP; f.x = lerp(f.zx0, f.zx1, (1 - Math.cos(q * Math.PI)) / 2); f.tilt = -Math.sin(q * Math.PI) * Math.sign(f.zx1 - f.zx0) * 0.35; }
+  else {
+    f.x = f.zx1; f.tilt *= Math.max(0, 1 - dt * 10);
+    const ready = onScreen(f.y) && f.y > sy + 120;
+    if (f.shot < 3 && f.zt >= FIGHTER_ZIP + 0.15 + f.shot * FIGHTER_GAP) {
+      const start = f.burst % 2 ? -1 : 1, side = f.shot % 2 ? -start : start;
+      if (ready) { ebullets.push({ x: f.x + side * 22, y: f.y - 14, vx: 0, vy: -170 - cam.v * 0.2 }); f.muz = side; f.muzT = 0.08; }
+      f.shot++;
+    }
+    if (f.shot >= 3 && f.zt >= FIGHTER_ZIP + 0.15 + 2 * FIGHTER_GAP + 0.5 / DIFF.shots) {   // pause, then zip somewhere new
+      const [l, r] = walls(f.y), lo = Math.max(l + 40, -halfW + 40), hi = Math.min(r - 40, halfW - 40);
+      let to = f.x; for (let k = 0; k < 6; k++) { to = lerp(lo, hi, rnd()); if (Math.abs(to - f.x) > 80) break; }
+      f.zx0 = f.x; f.zx1 = hi > lo ? to : (l + r) / 2; f.zt = 0; f.shot = 0; f.burst++;
+    }
+  }
+  const [l, r] = walls(f.y); f.x = clamp(f.x, l + f.r + 6, r - f.r - 6);
+  const isl = island(f.y); if (isl && f.x + f.r > isl[0] && f.x - f.r < isl[1]) f.x = f.x < (isl[0] + isl[1]) / 2 ? isl[0] - f.r - 4 : isl[1] + f.r + 4;
+}
+// Rocket Grump: stays on the canyon rim, swivels its tube to follow you and fires a slow homing rocket (pew it to pop it)
+function updateLauncher(f, dt, sy) {
+  placeLauncher(f);
+  const dir = -f.side, dx = (ship.x - f.x) * dir, dy = f.y - sy;   // in its own terms: +x into the canyon, +y down the screen
+  f.aim += (clamp(Math.atan2(dy, dx), -0.3, 1.5) - f.aim) * Math.min(1, dt * 4);
+  f.since += dt;
+  if (onScreen(f.y) && f.y > sy + 80) {
+    f.fireT -= dt * DIFF.shots;
+    if (f.fireT <= 0) {
+      f.fireT = 4.2 + rnd() * 1.2; f.since = 0;
+      const px = f.rim + dir * (14 * 0.85 + Math.cos(f.aim) * 44 * 0.85), py = f.y - Math.sin(f.aim) * 44 * 0.85;
+      ebullets.push({ rocket: true, x: px, y: py, vx: dir * Math.cos(f.aim) * 135, vy: -Math.sin(f.aim) * 135, r: 10, hp: 2, t: 0 });
+    }
+  }
+}
+function damageFoe(f, d) {
+  if (f.kind === 'worm') {                               // v12.0: each hit pops the last body segment; the head goes last
+    f.hurt = 0.15;
+    for (let n = Math.max(1, Math.round(d)); n > 0 && !f.gone; n--) {
+      if (f.segs > 0) { const p = f.pts[f.segs]; boom(p[0], p[1], 12); f.segs--; addScore(10); pop2(p[0], p[1], '+10', true); }
+      else killFoe(f);
+    }
+    return;
+  }
+  f.hp -= d; f.hurt = 0.15; if (f.hp <= 0) killFoe(f);
+}
 function killFoe(f, crash) {
   if (f.gone) return; f.gone = true;
-  const pts = { blob: 30, saucer: 50, chonk: 300 }[f.kind], xp = { blob: 1, saucer: 2, chonk: 8 }[f.kind];
+  const pts = FOE_PTS[f.kind], xp = FOE_XP[f.kind];
   boom(f.x, f.y, f.r);
   if (!crash) { addScore(pts); ship.xp += xp * xpMult; popped++; pop2(f.x, f.y, '+' + pts); }
 }
@@ -1157,7 +1326,7 @@ const BLAST_R = 150;
 function shieldBlast(x, y) {
   puffs.push({ x, y, r: BLAST_R, t: 0, wave: true }); cam.shake = Math.max(cam.shake, 0.25);
   ebullets.forEach(b => { if (!b.gone && Math.hypot(b.x - x, b.y - y) < BLAST_R + (b.r || 0)) { b.gone = true; spark(b.x, b.y); } });
-  for (const f of foes) if (!f.gone && Math.hypot(f.x - x, f.y - y) < BLAST_R + f.r * 0.5) { if (f.kind === 'chonk') damageFoe(f, 6); else killFoe(f); }
+  for (const f of foes) if (!f.gone && (f.kind === 'worm' ? foeHit(f, x, y, BLAST_R) : Math.hypot(f.x - x, f.y - y) < BLAST_R + f.r * 0.5)) { if (f.kind === 'chonk' || f.kind === 'worm') damageFoe(f, 6); else killFoe(f); }
   for (const r of rocks) if (!r.gone && Math.hypot(r.x - x, r.y - y) < BLAST_R + r.r * 0.5) killRock(r);
   if (boss && !boss.in && bossHit(x, y, BLAST_R * 0.6)) damageBoss(8);
 }
@@ -1206,7 +1375,7 @@ function render() {
   drawIsland(g, s, SX, SY, yBot, yTop);
   // asteroids and baddies
   rocks.forEach(r => { if (!r.gone && r.y > yBot - 60 && r.y < yTop + 60) drawRock(g, SX(r.x), SY(r.y), r.r * s, r.seed, r.rot); });
-  foes.forEach(f => { if (!f.gone && f.y > yBot - 60 && f.y < yTop + 80) drawFoe(g, SX(f.x), SY(f.y), f.kind, time + f.seed, s, f.hurt); });
+  foes.forEach(f => { if (!f.gone && f.y > yBot - 100 && f.y < yTop + 100) drawBaddie(g, f, SX, SY, s); });
   if (boss) { drawStrike(g, boss, SX, SY, s, time); drawBoss(g, boss, SX(boss.x), SY(boss.y), s, time); }
   // shots
   g.lineWidth = Math.max(2, 3.4 * s);
