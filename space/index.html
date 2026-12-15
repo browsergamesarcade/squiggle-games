@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Squiggle Space Game v12.0</title>
+<title>Squiggle Space Game v13.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
@@ -170,10 +170,10 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <body>
 <canvas id="game"></canvas>
 <div id="safe"></div>
-<div id="brand" class="hidden"><div class="t">Squiggle Space Game</div><div class="v">v12.0</div></div>
+<div id="brand" class="hidden"><div class="t">Squiggle Space Game</div><div class="v">v13.0</div></div>
 
 <div class="overlay" id="startOv"><div class="card">
-  <h1>Squiggle Space Game</h1><div class="ver">v12.0</div>
+  <h1>Squiggle Space Game</h1><div class="ver">v13.0</div>
   <canvas id="startArt" width="400" height="240"></canvas>
   <p>Zoom up through space!<br>Pew the grumpy baddies,<br>dodge the rocks, squeeze the gaps.</p>
   <div class="diffs" id="diffs">
@@ -208,12 +208,13 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   <h3>Pew pew!</h3>
   <p>Grumpy <b>saucers</b>, wobbly <b>blobs</b> and big <b>Chonkers</b> come at you from above. Pew them for points! Saucers and Chonkers shoot little bubbles back at you, so dodge those too. Asteroids break into bits if you pew them enough.</p>
   <p>Look out for the wiggly <b>Chompy Worm</b>: every pew pops off a bit of its body, so keep pewing until it's all gone, and dodge when it lunges in for a chomp! <b>Zippy Fighters</b> zip about and fire three shots at a time. On planets, <b>Rocket Grumps</b> sit on the canyon walls and fire slow rockets at you. Pew the rockets to pop them!</p>
+  <p>Further on, watch for <b>Bomby Bombers</b> with homing rockets under their wings, teeny <b>Zoomers</b> that zip about so fast they're hard to hit (big points if you do!), and big <b>Chubby Blobs</b> that take loads of pews and spit slow goo globs. A glob costs <b>two hearts</b>, so dodge it!</p>
   <h3>Watch out!</h3>
   <p>You have <b>3 hearts</b> (or 4 with a Chonky Ship). Bumping into a baddie, an asteroid, a bubble shot or a canyon wall costs a heart, and then you blink for a moment while you're safe. Lose all three and it's game over.</p>
   <h3>Planets</h3>
   <p>Sometimes you fly down into a planet canyon. Stay between the walls! Some turn into long, wiggly <b>ravines</b>, so steer carefully! Others split round a big rock, so <b>pick a path</b>.</p>
   <h3>Boss fights!</h3>
-  <p>At the end of every planet, a big grumpy <b>boss</b> shows up and your rocket stops to fight it. Pew it until its health bar at the top runs out! Bosses shoot back and send baddies at you, so keep dodging. Big things like <b>yarn balls</b> and <b>rockets</b> can be pewed to pop them. And watch out for the last boss... it looks a lot like you! Beating a boss scores <b>lots</b> of points.</p>
+  <p>At the end of every planet, a big grumpy <b>boss</b> shows up and your rocket stops to fight it. Pew it until its health bar at the top runs out! Bosses shoot back and send baddies at you, so keep dodging. Big things like <b>yarn balls</b> and <b>rockets</b> can be pewed to pop them. And watch out for the last boss... it looks a lot like you! Beating a boss scores <b>lots</b> of points. Make it past the last boss and they all come back <b>tougher</b>, each with a random upgrade card of its own!</p>
   <h3>Build cards</h3>
   <p>Pewing baddies fills your <b>XP bar</b>. When it's full you level up and pick a <b>card</b>. Each card adds something to your ship, and you can see it on your rocket!</p>
   <p>There are lots of kinds: <b>blasters</b>, <b>defence</b>, <b>engines</b>, <b>drone buddies</b>, <b>rockets</b> and more. Each starts with one card. Then come upgrades, and where a line splits in two, <b>picking one closes off the other</b>. Keep pewing to keep levelling up, but the splits mean you'll never get everything. Pick the build that suits you!</p>
@@ -274,7 +275,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <script>
 (() => {
 'use strict';
-const VERSION = '12.0';
+const VERSION = '13.0';
 const TAU = Math.PI * 2, FONT = "'Gaegu','Comic Sans MS',cursive", INK = '#111';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -352,7 +353,8 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 150));
 resize();
 // show at least ~440 units across and ~700 tall; never zero (a preview panel can start with no size)
 const scale = () => Math.max(0.25, Math.min(W / 440, H / 700));
-const shipLine = () => H * (W < H ? 0.68 : 0.72);       // the ship's home height on screen
+const wideLow = () => W > H && H < 560;                 // v12.1: a phone on its side (short and wide): squeeze the HUD into the top row
+const shipLine = () => H * (W < H ? 0.68 : wideLow() ? 0.84 : 0.72);       // the ship's home height on screen
 
 // ---------- Doodle helpers ----------
 function line(g, x1, y1, x2, y2, rng, j = 0.08) {
@@ -561,7 +563,8 @@ function drawBoss(g, b, x, y, k, t) {
   } else if (b.kind === 'meanie') {                // Meanie Me: a giant grumpy copy of YOUR ship, upside down, with all your gear
     const G = b.gear || {}, k2 = 2.2, bob = Math.sin(t * 1.6) * 4;
     g.translate(0, bob);
-    if (G.drone) for (const s of (G.drone > 1 ? [-1, 1] : [1])) drawDrone(g, s * 118, -6 + Math.sin(t * 3 + s) * 5, 1.5, t, G.zappy);   // its own drone buddies
+    if (G.drone) for (const s of (G.drone > 1 ? [-1, 1] : [1])) { g.save(); g.translate(s * 118, -6 + Math.sin(t * 3 + s) * 5); g.rotate(Math.PI); drawDrone(g, 0, 0, 1.5, t, G.zappy); g.restore(); }   // its own drone buddies, upside down like it (v12.1)
+    if (G.mines) drawMinesAt(g, 0, 0, MEANIE_MINE_K, t, G.mines, b.mineT);   // v12.1: its own Torpedo Mines, which bonk your pews
     if (G.rocket) for (const s of (G.rocket > 1 ? [-1, 1] : [1])) {                       // v11.4: its own docked rockets, pointing at you, like yours do
       const x = s * meanieDock(G, s), y = 10 + Math.sin(t * 3 + s) * 3, load = b.rockLoad || 0;
       if (load <= 0) drawRocket(g, x, y, 1.5, Math.PI, t, 0.4);
@@ -655,8 +658,8 @@ function updateRockets(dt) {
 function explodeRocket(r, tg) {
   r.gone = true;
   if (tg === boss) damageBoss(r.dmg); else if (tg && tg.kind) damageFoe(tg, r.dmg); else if (tg) killRock(tg);
-  for (const f of foes) if (!f.gone && f !== tg && Math.hypot(f.x - r.x, f.y - r.y) < r.R + f.r) damageFoe(f, r.dmg);
-  for (const k of rocks) if (!k.gone && k !== tg && Math.hypot(k.x - r.x, k.y - r.y) < r.R + k.r) killRock(k);
+  for (const f of foes) if (!f.gone && f !== tg && onScreen(f.y) && Math.hypot(f.x - r.x, f.y - r.y) < r.R + f.r) damageFoe(f, r.dmg);
+  for (const k of rocks) if (!k.gone && k !== tg && onScreen(k.y) && Math.hypot(k.x - r.x, k.y - r.y) < r.R + k.r) killRock(k);
   if (boss && tg !== boss && bossHit(r.x, r.y, r.R * 0.5)) damageBoss(r.dmg * 0.5);
   boom(r.x, r.y, r.R * 0.55); boom(r.x, r.y, r.R * 0.3); cam.shake = Math.max(cam.shake, 0.3);
   pop2(r.x, r.y + 30, 'BOOM!');
@@ -814,9 +817,69 @@ function drawLauncher(g, x, y, k, aim, t, ouch, loaded, recoil) {
   const on = Math.floor(t * 3) % 2 === 0; g.lineWidth = 2; g.beginPath(); g.moveTo(-2, -24); g.lineTo(-8, -32); g.stroke(); g.beginPath(); g.arc(-10, -35, 3.5, 0, TAU); g.fillStyle = on ? INK : '#fff'; g.fill(); g.stroke();
   g.restore();
 }
+// v13.0 baddies (from the approved sample)
+function drawBomber(g, x, y, k, t, ouch, load) {
+  g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (ouch) g.translate(Math.sin(t * 90) * 2, 0);
+  for (const s of [-1, 1]) { const f = 1 + 0.25 * Math.sin(t * 31 + s) + 0.15 * Math.sin(t * 47 + s * 2), ex = s * 22;
+    g.beginPath(); g.moveTo(ex - 5, -14); g.quadraticCurveTo(ex - 5, -24 * f, ex, -32 * f); g.quadraticCurveTo(ex + 5, -24 * f, ex + 5, -14); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.stroke(); }
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.moveTo(s * 12, -10); g.lineTo(s * 44, -6); g.quadraticCurveTo(s * 48, 0, s * 44, 6); g.lineTo(s * 12, 10); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.stroke();
+    g.lineWidth = 1.6; g.beginPath(); g.moveTo(s * 30, -6); g.lineTo(s * 30, 7); g.stroke();
+    g.beginPath(); g.ellipse(s * 22, -8, 6, 9, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.6; g.stroke();
+    const left = load[s < 0 ? 0 : 1];
+    if (left <= 0) drawRocket(g, s * 36, 14, 0.7, Math.PI, t, 0);
+    else { const q = 1 - left / BOMBER_RELOAD; g.save(); g.strokeStyle = '#aaa'; g.lineWidth = 1.6; g.setLineDash([3, 4]); g.beginPath(); g.ellipse(s * 36, 16, 2 + 3 * q, 4 + 10 * q, 0, 0, TAU); g.stroke(); g.restore(); }
+  }
+  g.beginPath(); g.ellipse(0, 2, 15, 26, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3.4; g.stroke();
+  g.beginPath(); g.moveTo(-6, -24); g.lineTo(0, -34); g.lineTo(6, -24); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke();
+  g.lineWidth = 1.6; g.beginPath(); g.moveTo(-14, -8); g.quadraticCurveTo(0, -4, 14, -8); g.stroke();
+  g.beginPath(); g.arc(0, 12, 9, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke();
+  foeEyes(g, 0, 13, 0.65, ouch);
+  g.restore();
+}
+function drawZoomer(g, x, y, k, t, ouch, zip) {
+  g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (zip) g.scale(1 + zip * 0.35, 1 - zip * 0.2);
+  g.lineWidth = 1.8; for (const s of [-1, 1]) { const w = Math.sin(t * 7 + s) * 2; g.beginPath(); g.moveTo(s * 4, -9); g.quadraticCurveTo(s * 9, -16 + w, s * 7, -20 + w); g.stroke(); g.beginPath(); g.arc(s * 7, -22 + w, 2.2, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke(); }
+  g.beginPath(); g.ellipse(0, 7, 17, 5, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.4; g.stroke();
+  g.beginPath(); g.arc(0, 0, 11, Math.PI * 0.95, Math.PI * 2.05); g.quadraticCurveTo(10, 8, 0, 8); g.quadraticCurveTo(-10, 8, -11, 1); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.6; g.stroke();
+  if (ouch) { g.lineWidth = 1.8; g.beginPath(); g.moveTo(-4, -4); g.lineTo(4, 2); g.moveTo(4, -4); g.lineTo(-4, 2); g.stroke(); }
+  else { g.beginPath(); g.arc(0, -1, 5, 0, TAU); g.lineWidth = 1.8; g.stroke(); g.beginPath(); g.arc(0, 0, 2.4, 0, TAU); g.fillStyle = INK; g.fill(); }
+  g.lineWidth = 2; g.beginPath(); g.moveTo(-6, -8); g.lineTo(-1, -6.5); g.moveTo(6, -8); g.lineTo(1, -6.5); g.stroke();
+  g.restore();
+}
+function drawChubby(g, x, y, k, t, ouch, puff) {
+  g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (ouch) g.translate(Math.sin(t * 90) * 2, 0);
+  const sq = 1 + Math.sin(t * 3) * 0.04 + puff * 0.1;
+  g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, -33 * sq); g.quadraticCurveTo(6, -44, 3, -50); g.stroke(); g.beginPath(); g.arc(3, -53, 4, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke();
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 32, 8); g.quadraticCurveTo(s * 44, 10 + Math.sin(t * 4 + s) * 4, s * 41, 20); g.lineWidth = 3; g.stroke(); }
+  g.beginPath(); const N = 30; for (let i = 0; i <= N; i++) { const a = i / N * TAU, r = 34 + Math.sin(a * 5 + t * 2) * 1.6; g.lineTo(Math.cos(a) * r * (1.12 / sq), Math.sin(a) * r * sq); } g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3.6; g.stroke();
+  g.lineWidth = 2; g.beginPath(); g.arc(0, 10, 18, 0.35, Math.PI - 0.35); g.stroke();
+  g.beginPath(); g.arc(0, 15, 12, 0.5, Math.PI - 0.5); g.stroke();
+  foeEyes(g, 0, -8, 1.6, ouch);
+  if (puff > 0.3) { g.beginPath(); g.ellipse(0, 4, 5 * puff, 4 * puff, 0, 0, TAU); g.fillStyle = INK; g.fill(); }
+  else { g.lineWidth = 2; g.beginPath(); g.moveTo(-4, 5); g.quadraticCurveTo(0, 2, 4, 5); g.stroke(); }
+  for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 17, 2, 3.5, 0, TAU); g.lineWidth = 1.4; g.stroke(); }
+  g.restore();
+}
+function drawGlob(g, x, y, k, t) {
+  g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(-11, -4); g.quadraticCurveTo(-9, -20, -3, -24 - Math.sin(t * 9) * 3); g.quadraticCurveTo(2, -16, 4, -12); g.quadraticCurveTo(8, -20, 9, -16 - Math.sin(t * 7) * 2); g.quadraticCurveTo(13, -8, 11, -2);
+  g.arc(0, 0, 13, 0, Math.PI); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3.4; g.stroke();
+  g.lineWidth = 1.5; g.beginPath(); g.arc(-5, -4, 2.4, 0, TAU); g.stroke(); g.beginPath(); g.arc(5, 4, 1.6, 0, TAU); g.stroke();
+  g.lineWidth = 1.8; g.beginPath(); g.moveTo(-6, 2); g.lineTo(-2, 4); g.moveTo(6, 2); g.lineTo(2, 4); g.stroke();
+  g.restore();
+}
 function drawBaddie(g, f, SX, SY, s) {
   const t = time + f.seed;
   if (f.kind === 'worm') { drawWorm(g, f.pts.slice(0, f.segs + 1).map(p => [SX(p[0]), SY(p[1])]), f.sa, f.open, t, f.hurt > 0, s); return; }
+  if (f.kind === 'bomber') { drawBomber(g, SX(f.x), SY(f.y), s, t, f.hurt > 0, f.load); return; }
+  if (f.kind === 'zoomer') { if (f.zip > 0.2) { g.save(); g.strokeStyle = '#999'; g.lineWidth = 2; const dx = f.zx1 - f.zx0, dy = -(f.zy1 - f.zy0), d = Math.hypot(dx, dy) || 1;
+      for (const o of [-6, 0, 6]) { g.beginPath(); g.moveTo(SX(f.x) - (dx / d * 20 + dy / d * o) * s, SY(f.y) - (dy / d * 20 - dx / d * o) * s); g.lineTo(SX(f.x) - (dx / d * 60 + dy / d * o) * s, SY(f.y) - (dy / d * 60 - dx / d * o) * s); g.stroke(); } g.restore(); }
+    drawZoomer(g, SX(f.x), SY(f.y), s, t, f.hurt > 0, f.zip); return; }
+  if (f.kind === 'chubby') { drawChubby(g, SX(f.x), SY(f.y), s, t, f.hurt > 0, f.puff > 0 ? Math.sin((0.6 - f.puff) / 0.6 * Math.PI) : 0); return; }
   if (f.kind === 'fighter') { drawFighter(g, SX(f.x), SY(f.y), 0.85 * s, f.tilt, t, f.hurt > 0, f.muzT > 0 ? f.muz : 0); return; }
   if (f.kind === 'launcher') { g.save(); g.translate(SX(f.rim), SY(f.y)); if (f.side > 0) g.scale(-1, 1);
     drawLauncher(g, 0, 0, 0.85 * s, f.aim, t, f.hurt > 0, f.since > 1.2, f.since < 0.3 ? 1 - f.since / 0.3 : 0); g.restore(); return; }
@@ -842,14 +905,14 @@ function addZone() {
     if (zoneN > 1 && rnd() < 0.5 + 0.3 * prog) feats.push('fork');
     if (zoneN > 1 && rnd() < 0.3 * prog) feats.push('ravine');
     if (feats.length > 1 && rnd() < 0.5) feats.reverse();
-    let cur = y0 + 1100;                                   // v12.0: planets about a third longer (was 800 in, 700 gaps, 2200 min)
+    let cur = y0 + 1400;                                   // v13.0: longer again (v12.0: 1100 in, 1100 gaps, 900 end, 3000 min)
     for (const kind of feats) {
       if (kind === 'ravine') { const L = 900 + rnd() * 600;          // a long, narrow, wiggly ravine
-        sq.push({ type: 'ravine', y: cur, len: L, hw: lerp(DIFF.squeeze + 22, DIFF.squeeze, prog), A: 45 + rnd() * 25, P: 160 + rnd() * 40, ph: rnd() * TAU }); cur += L + 1100; }
+        sq.push({ type: 'ravine', y: cur, len: L, hw: lerp(DIFF.squeeze + 22, DIFF.squeeze, prog), A: 45 + rnd() * 25, P: 160 + rnd() * 40, ph: rnd() * TAU }); cur += L + 1400; }
       else { const L = 1200 + rnd() * 400;                            // the canyon opens up round a rock island: pick a side
-        sq.push({ type: 'fork', y: cur, len: L, hw: 205, iw: 55 + rnd() * 20, ic: (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 22) }); cur += L + 1100; }
+        sq.push({ type: 'fork', y: cur, len: L, hw: 205, iw: 55 + rnd() * 20, ic: (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 22) }); cur += L + 1400; }
     }
-    const len = Math.max(3000, cur - y0 + 900);         // room for the last feature to blend out before the canyon opens up
+    const len = Math.max(3800, cur - y0 + 1100);         // room for the last feature to blend out before the canyon opens up
     zones.push({ type:'planet', y0, y1: y0 + len, P, A, ph, sq, hw: 175 + rnd() * 40, theme: Math.floor(zoneN / 2) % THEMES.length });   // v9.0: planet k is followed by boss k, so it wears that boss's theme
     for (let y = y0 + 700; y < y0 + len - 700; y += (650 + rnd() * 550) / DIFF.foes) if (rnd() < 0.55) {   // v12.0: Rocket Grumps sit on the canyon rim
       const f = makeFoe('launcher', 0, y); f.side = rnd() < 0.5 ? -1 : 1; placeLauncher(f); foes.push(f); }
@@ -863,6 +926,13 @@ function addZone() {
     if (chonk) { foes.push(makeFoe('chonk', (rnd() - 0.5) * 120, y + 40)); continue; }
     const roll = zoneN > 0 ? rnd() : 1;                 // v12.0: Chompy Worms and Zippy Fighters join the waves after the first stretch
     if (roll < 0.1 + 0.05 * prog) { foes.push(makeFoe('worm', (rnd() - 0.5) * 160, y + 20)); continue; }
+    // v13.0: Bomby Bombers, Zoomers and Chubby Blobs join once you're halfway to the last boss (works however many bosses there are)
+    if (zoneN >= 2 * Math.ceil((BOSS_ORDER.length - 1) / 2) && roll >= 0.24 + 0.08 * prog) {
+      const r2 = rnd();
+      if (r2 < 0.10 + 0.04 * prog) { foes.push(makeFoe('bomber', (rnd() - 0.5) * 160, y + 30)); continue; }
+      if (r2 < 0.22 + 0.06 * prog) { foes.push(makeFoe('zoomer', (rnd() - 0.5) * 200, y + 20)); continue; }
+      if (r2 < 0.30 + 0.06 * prog) { foes.push(makeFoe('chubby', (rnd() - 0.5) * 120, y + 40)); continue; }
+    }
     if (roll < 0.24 + 0.08 * prog) { const n = prog > 0.3 && rnd() < 0.4 ? 2 : 1; for (let i = 0; i < n; i++) foes.push(makeFoe('fighter', (i - (n - 1) / 2) * 150 + (rnd() - 0.5) * 60, y + i * 70)); continue; }
     const kind = zoneN === 0 && y < 900 ? 'blob' : rnd() < 0.5 ? 'saucer' : 'blob';
     for (let i = 0; i < nw; i++) foes.push(makeFoe(kind, (i - (nw - 1) / 2) * 70 + (rnd() - 0.5) * 120, y + i * 26));
@@ -870,10 +940,11 @@ function addZone() {
   if (isPlanet) { zones.push({ type:'boss', y0: genY, y1: genY + 900 }); genY += 900; }   // v2.0: a boss waits at the end of every planet
   zoneN++;
 }
-const FOE_HP = { blob: 1, saucer: 2, chonk: 10, worm: 1, fighter: 3, launcher: 4 };
-const FOE_R = { chonk: 40, worm: 14, fighter: 24, launcher: 18 };
-const FOE_PTS = { blob: 30, saucer: 50, chonk: 300, worm: 120, fighter: 80, launcher: 150 };
-const FOE_XP = { blob: 1, saucer: 2, chonk: 8, worm: 5, fighter: 3, launcher: 4 };
+const FOE_HP = { blob: 1, saucer: 2, chonk: 10, worm: 1, fighter: 3, launcher: 4, bomber: 6, zoomer: 2, chubby: 24 };
+const FOE_R = { chonk: 40, worm: 14, fighter: 24, launcher: 18, bomber: 30, zoomer: 14, chubby: 36 };
+const FOE_PTS = { blob: 30, saucer: 50, chonk: 300, worm: 120, fighter: 80, launcher: 150, bomber: 200, zoomer: 150, chubby: 400 };
+const FOE_XP = { blob: 1, saucer: 2, chonk: 8, worm: 5, fighter: 3, launcher: 4, bomber: 6, zoomer: 4, chubby: 10 };
+const TOUGH = { chonk: 1, worm: 1, bomber: 1, chubby: 1 };   // mines and shield blasts only dent these, and bumping into them doesn't pop them
 const WORM_SEGS = 5;
 function makeFoe(kind, x, y) {
   const hpBase = FOE_HP[kind], prog = clamp(y / 30000, 0, 1);
@@ -881,6 +952,9 @@ function makeFoe(kind, x, y) {
   if (kind === 'worm') { f.segs = WORM_SEGS; f.pts = []; for (let i = 0; i <= WORM_SEGS; i++) f.pts.push([x, y + i * 15]); f.bx = x; f.by = y; f.lg = -1; f.chT = 2 + rnd() * 2; f.sa = Math.PI / 2; f.open = 0.15; }
   if (kind === 'fighter') { f.zx0 = f.zx1 = x; f.zt = 1; f.shot = 3; f.burst = -1; f.tilt = 0; f.muz = 0; f.muzT = 0; }
   if (kind === 'launcher') { f.aim = 0.8; f.fireT = 1.5 + rnd() * 2; f.since = 9; }
+  if (kind === 'bomber') { f.fireT = 2 + rnd(); f.side = 1; f.load = [0, 0]; }
+  if (kind === 'zoomer') { f.zx0 = f.zx1 = x; f.zy0 = f.zy1 = 0; f.zt = 1; f.shot = 1; f.by = y; f.zip = 0; }
+  if (kind === 'chubby') { f.fireT = 1.5 + rnd(); f.puff = 0; }
   return f;
 }
 // v12.0: a Rocket Grump sits on the canyon rim (f.rim), its middle a little way into the canyon
@@ -1021,7 +1095,8 @@ function update(dt) {
     }
   }
   bullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
-  bullets = bullets.filter(b => { if (b.y > cam.y + 1400 || b.hit) return false; const [l, r] = walls(b.y), isl = island(b.y); if (b.x < l || b.x > r || (isl && b.x > isl[0] && b.x < isl[1])) { spark(b.x, b.y); return false; } return true; });
+  bullets = bullets.filter(b => { if (b.y > cam.y + base / s + 10 || b.hit) return false;   // v12.1: pews stop at the top of the screen, so nothing off screen can be hit
+ const [l, r] = walls(b.y), isl = island(b.y); if (b.x < l || b.x > r || (isl && b.x > isl[0] && b.x < isl[1])) { spark(b.x, b.y); return false; } return true; });
   // ---- baddies ----
   for (const f of foes) {
     if (f.gone) continue;
@@ -1030,6 +1105,9 @@ function update(dt) {
     if (f.kind === 'launcher') { updateLauncher(f, dt, sy); continue; }
     if (f.kind === 'worm' && near) { f.t = (f.t || 0) + dt; updateWorm(f, dt, sy); continue; }
     if (f.kind === 'fighter' && near) { f.t = (f.t || 0) + dt; updateFighter(f, dt, sy, halfW); continue; }
+    if (f.kind === 'bomber' && near) { f.t = (f.t || 0) + dt; updateBomber(f, dt, sy); continue; }
+    if (f.kind === 'zoomer' && near) { f.t = (f.t || 0) + dt; updateZoomer(f, dt, sy, halfW); continue; }
+    if (f.kind === 'chubby' && near) { f.t = (f.t || 0) + dt; updateChubby(f, dt, sy); continue; }
     if (near) {
       f.t = (f.t || 0) + dt;
       if (f.kind === 'saucer') { f.x = f.x0 + Math.sin(f.ph + f.t * 1.6) * 80; f.y -= 25 * dt; }
@@ -1062,6 +1140,12 @@ function update(dt) {
     if (b.hit) continue;
     let big = null; for (const e of ebullets) if ((e.yarn || e.rocket) && !e.gone && Math.hypot(b.x - e.x, b.y - e.y) < (e.r || 10) + 5) { big = e; break; }
     if (big) { b.hit = true; spark(b.x, b.y); big.hp -= b.d; if (big.hp <= 0) { big.gone = true; boom(big.x, big.y, big.r || 12); addScore(big.yarn ? 40 : 25); pop2(big.x, big.y, big.yarn ? '+40' : '+25'); } continue; }
+    if (boss && !boss.in && boss.mineN && boss.mineT) {   // v12.1: Meanie Me's mines (v13.0: and any boss with the Torpedo Mines card) bonk your pews, then grow back
+      const n = boss.mineN, R = boss.mineR, bob = boss.kind === 'meanie' ? Math.sin(time * 1.6) * 4 : 0;
+      for (let i = 0; i < n; i++) { if (boss.mineT[i] > 0) continue; const a = mineAngle(time, i, n), mx = boss.x + Math.cos(a) * R, my = boss.y - bob - Math.sin(a) * R;
+        if (Math.hypot(b.x - mx, b.y - my) < 16) { b.hit = true; boss.mineT[i] = MEANIE_MINE_REGROW; boom(mx, my, 14); pop2(mx, my + 30, 'bonk!', true); break; } }
+      if (b.hit) continue;
+    }
     if (boss && bossHit(b.x, b.y, 4)) { b.hit = true; damageBoss(b.d); spark(b.x, b.y); continue; }
     for (const f of foes) if (!f.gone && (f.kind === 'worm' ? foeHit(f, b.x, b.y, 4) : Math.abs(b.x - f.x) < f.r + 4 && Math.abs(b.y - f.y) < f.r + 6)) { b.hit = true; damageFoe(f, b.d); spark(b.x, b.y); break; }
     if (b.hit) continue;
@@ -1069,7 +1153,7 @@ function update(dt) {
   }
   const sr = 17 * sz;
   for (const f of foes) if (!f.gone && foeHit(f, ship.x, sy, sr)) {
-    if (f.kind !== 'chonk' && f.kind !== 'worm') killFoe(f, true); hurt('foe');   // the worm's chomp hurts, but it carries on
+    if (!TOUGH[f.kind]) killFoe(f, true); hurt('foe');   // the worm's chomp hurts, but it carries on
   }
   for (const r of rocks) if (!r.gone && Math.hypot(r.x - ship.x, r.y - sy) < r.r * 0.85 + sr) {
     killRock(r, true); hurt('rock');
@@ -1080,7 +1164,7 @@ function update(dt) {
     const a = mineAngle(time, i, G.mines), mx = ship.x + Math.cos(a) * MINE_R * sz, my = sy - Math.sin(a) * MINE_R * sz;
     let hit = false;
     xpMult = MINE_XP_MULT;                               // anything a mine finishes off gives double XP
-    for (const f of foes) if (!f.gone && foeHit(f, mx, my, 9)) { if (f.kind === 'chonk' || f.kind === 'worm') damageFoe(f, 4); else killFoe(f); hit = true; break; }
+    for (const f of foes) if (!f.gone && foeHit(f, mx, my, 9)) { if (TOUGH[f.kind]) damageFoe(f, 4); else killFoe(f); hit = true; break; }
     if (!hit) for (const r of rocks) if (!r.gone && Math.hypot(r.x - mx, r.y - my) < r.r * 0.85 + 9) { killRock(r); hit = true; break; }
     xpMult = 1;
     if (!hit) for (const b of ebullets) if (!b.gone && Math.hypot(b.x - mx, b.y - my) < 22 + (b.r || 0)) { b.gone = true; hit = true; ship.xp += XP_MINE_SHOT; pop2(mx, my + 24, '+1 xp', true); break; }   // v11.5: grabs shots from a bit further away (was 14)
@@ -1088,7 +1172,7 @@ function update(dt) {
     if (hit) { ship.mineT[i] = MINE_REGROW; boom(mx, my, 12); pop2(mx, my + 44, 'bonk!', true); }
   }
   if (boss && (bossHit(ship.x, sy, sr * 0.8) || strikeHurts(ship.x))) hurt('boss');
-  for (const b of ebullets) if (!b.gone && Math.hypot(b.x - ship.x, b.y - sy) < (b.r || 6) + sr * 0.85) { b.gone = true; if (b.yarn || b.rocket) boom(b.x, b.y, b.r || 12); hurt('shot'); }
+  for (const b of ebullets) if (!b.gone && Math.hypot(b.x - ship.x, b.y - sy) < (b.r || 6) + sr * 0.85) { b.gone = true; if (b.yarn || b.rocket || b.glob) boom(b.x, b.y, b.r || 12); if (b.glob) hurtTwice(); else hurt('shot'); }
   ebullets = ebullets.filter(b => !b.gone);
   // ---- distance, zones, level ups ----
   const m = Math.floor(cam.y / UNIT_M);
@@ -1110,11 +1194,49 @@ const BOSSES = {
   meanie:{ name:'Meanie Me',   hp:200, pts:2200, xp:18, top:128, w:70, span:150 },   // v11.0: always last in the loop
 };
 const BOSS_ORDER = ['mama', 'robo', 'brain', 'pod', 'blob', 'kitty', 'meanie'];
+// v13.0: after Meanie Me the bosses come round again, tougher, each with random upgrade cards (1 more per loop).
+// Only cards that add something beside the boss, so its own drawing never changes.
+const BOSS_CARDS = { shield: 'Awesome Shield', drones: 'Drone Buddies', mines: 'Torpedo Mines', speedy: 'Speedy Pew', rocket: 'Homing Rocket' };
+const BOSS_LOOP_HP = 0.35, BOSS_ROCKET_RELOAD = 4;
 function spawnBoss() {
+  const loop = Math.floor(bossN / BOSS_ORDER.length);
   const kind = BOSS_ORDER[bossN++ % BOSS_ORDER.length], B = BOSSES[kind], prog = clamp(cam.y / 30000, 0, 1);
-  const hp = Math.round(B.hp * DIFF.hp * (1 + prog * 0.8));
-  boss = { kind, gear: kind === 'meanie' ? Object.assign({}, gear()) : null, name: B.name, x: 0, y: cam.y + shipLine() / scale() + 260, hp, max: hp, t: 0, fireT: 2.2, attT: 4, attack: 0, hurt: 0, in: true, lock: 0, alt: 1, strike: null };
-  toast(`Uh oh! ${B.name}!`);
+  const hp = Math.round(B.hp * DIFF.hp * (1 + prog * 0.8) * (1 + BOSS_LOOP_HP * loop));
+  boss = { kind, gear: kind === 'meanie' ? Object.assign({}, gear()) : null, name: B.name, x: 0, y: cam.y + shipLine() / scale() + 260, hp, max: hp, t: 0, fireT: 2.2, attT: 4, attack: 0, hurt: 0, in: true, lock: 0, alt: 1, strike: null, ups: [], loop };
+  let pool = Object.keys(BOSS_CARDS);
+  if (kind === 'meanie') { const G = boss.gear; pool = pool.filter(c => !(c === 'shield' ? G.shield : c === 'drones' ? G.drone : c === 'mines' ? G.mines : c === 'speedy' ? G.speedy : G.rocket)); }
+  for (let i = 0; i < loop && pool.length; i++) boss.ups.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+  const has = c => boss.ups.includes(c);
+  if (kind === 'meanie') { const G = boss.gear; if (has('shield')) G.shield = 1; if (has('drones')) G.drone = 1; if (has('mines')) G.mines = 1; if (has('speedy')) G.speedy = true; if (has('rocket')) G.rocket = 1; }
+  else {
+    if (has('shield')) { boss.shieldHp = boss.shieldMax = Math.round(hp * 0.15); boss.shieldT = 10; }
+    if (has('mines')) { boss.mineN = 3; boss.mineR = B.span + 10; boss.mineT = [0, 0, 0]; }
+    if (has('rocket')) { boss.rockT = 4; boss.rockLoad = 0; }
+    boss.speedy = has('speedy');
+  }
+  toast(loop ? `${B.name} is back, and tougher!` : `Uh oh! ${B.name}!`);
+}
+const upLines = b => !b.ups.length ? 0 : b.ups.length > 2 && W < 700 ? 2 : 1;   // the card list under the boss bar wraps on narrow screens
+// where a boss's extra bits sit (world units from its middle)
+const bossDroneX = B => B.span + 16, bossRocketX = (b, B) => B.span + (b.ups.includes('drones') ? 46 : 16);
+// v13.0: the upgrade cards on a (non-Meanie) boss
+function updateBossUps(b, dt, B) {
+  const has = c => b.ups.includes(c);
+  if (has('shield') && b.shieldHp <= 0) { b.shieldT -= dt; if (b.shieldT <= 0) { b.shieldHp = b.shieldMax; b.shieldT = 10; pop2(b.x, b.y + 40, 'shield!', true); } }
+  if (has('drones')) { b.droneT = (b.droneT ?? 2) - dt * (b.speedy ? 1.35 : 1); if (b.droneT <= 0) { b.droneT = 2.2; for (const s2 of [-1, 1]) ebullets.push({ x: b.x + s2 * bossDroneX(B), y: b.y - 4, vx: 0, vy: -150 }); } }
+  if (has('mines')) for (let i = 0; i < 3; i++) b.mineT[i] = Math.max(0, b.mineT[i] - dt);
+  if (has('rocket')) { b.rockT -= dt; b.rockLoad = Math.max(0, b.rockLoad - dt);
+    if (b.rockT <= 0) { b.rockT = 9; b.rockLoad = BOSS_ROCKET_RELOAD; ebullets.push({ rocket: true, x: b.x + bossRocketX(b, B), y: b.y - 10, vx: 40, vy: -110, r: 10, hp: 2, t: 0 }); } }
+}
+function drawBossUps(g, b, SX, SY, s, t) {
+  const B = BOSSES[b.kind], has = c => b.ups.includes(c), x = SX(b.x), y = SY(b.y);
+  if (has('drones')) for (const s2 of [-1, 1]) { g.save(); g.translate(x + s2 * bossDroneX(B) * s, y + (10 + Math.sin(t * 3 + s2) * 5) * s); g.rotate(Math.PI); drawDrone(g, 0, 0, 1.4 * s, t, false); g.restore(); }
+  if (has('rocket')) { const rx = x + bossRocketX(b, B) * s, ry = y + 10 * s;
+    if (b.rockLoad <= 0) drawRocket(g, rx, ry, 1.2 * s, Math.PI, t, 0.4);
+    else { const q = 1 - b.rockLoad / BOSS_ROCKET_RELOAD; g.save(); g.strokeStyle = '#aaa'; g.lineWidth = 2; g.setLineDash([4, 5]); g.beginPath(); g.ellipse(rx, ry + 6 * s, (3 + 5 * q) * s, (6 + 18 * q) * s, 0, 0, TAU); g.stroke(); g.restore(); } }
+  if (has('mines')) drawMinesAt(g, x, y, s * b.mineR / MINE_R, t, 3, b.mineT);
+  if (has('shield') && b.shieldHp > 0) { g.save(); g.strokeStyle = INK; g.setLineDash([9, 9]); g.lineDashOffset = -t * 30; g.lineWidth = Math.max(2, 2.6 * s); g.beginPath(); g.arc(x, y, (B.span + 14) * s, 0, TAU); g.stroke(); g.restore();
+    g.save(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(x - B.span * 0.45 * s, y - B.span * 0.55 * s, 12 * s, Math.PI * 1.1, Math.PI * 1.5); g.stroke(); g.restore(); }
 }
 // where the boss's body is (world units, y up): bullets hit it, and bumping it hurts
 function bossHit(x, y, p) {
@@ -1137,13 +1259,13 @@ function aimed(b, ox, oy, sy, n, spread, speed) {     // n bubbles fanned around
 }
 // v11.3: bosses glide to where their weave wants them (never faster than 160/s), so nothing can make them pop sideways
 // Meanie Me's rocket docks: just outside its drone on that side, like yours (boss units, ×2.2-ish)
-const MEANIE_RELOAD = 4;
+const MEANIE_RELOAD = 4, MEANIE_MINE_K = 1.9, MEANIE_MINE_REGROW = 5;
 function meanieDock(G, s) { return (G.drone > 1 || (G.drone === 1 && s > 0)) ? 166 : 96; }
 function weave(b, target, dt) { b.x += clamp(target - b.x, -160 * dt, 160 * dt); }
 function updateBoss(dt, s, base, sy) {
   const b = boss, halfW = W / 2 / s, top = cam.y + base / s, B = BOSSES[b.kind];
   b.hurt = Math.max(0, b.hurt - dt);
-  const hud = (SAFE.t + 12 + (W < 420 || H < 420 ? 98 : 112) + 26) / s;   // keep clear of the score, hearts and boss health bar
+  const hud = (SAFE.t + 12 + (wideLow() ? 36 : W < 420 || H < 420 ? 98 : 112) + 26 + upLines(b) * 18) / s;   // keep clear of the score, hearts and boss health bar
   const ty = top - hud - B.top;
   b.y += (ty - b.y) * Math.min(1, dt * 1.5);             // glides down into view, then hovers
   if (b.in) { if (b.y - ty < 12) b.in = false; else return; }
@@ -1151,7 +1273,7 @@ function updateBoss(dt, s, base, sy) {
   b.attack = Math.max(0, b.attack - dt); b.lock = Math.max(0, b.lock - dt);
   if (b.strike) { const st = b.strike; if (st.warn > 0) st.warn -= dt; else { st.on -= dt; if (st.on <= 0) b.strike = null; } }
   const range = r => Math.max(0, Math.min(r, halfW - B.span - 12));   // span = its full half-width, arms and eye stalks included
-  b.fireT -= dt * DIFF.shots; b.attT -= dt;
+  b.fireT -= dt * DIFF.shots * (b.speedy ? 1.35 : 1); b.attT -= dt;   // v13.0: Speedy Pew card fires a third faster
   if (b.kind === 'mama') {                               // weaves, bubble fans, drops blobs
     weave(b, Math.sin(b.t * 0.6) * range(150), dt);
     if (b.fireT <= 0) { b.fireT = 2.4; for (let i = -2; i <= 2; i++) { const a = i * 0.24; ebullets.push({ x: b.x + i * 18, y: b.y - 30, vx: Math.sin(a) * 150, vy: -Math.cos(a) * 150 }); } }
@@ -1174,13 +1296,14 @@ function updateBoss(dt, s, base, sy) {
     if (b.attT <= 0) { b.attT = 7.5; ebullets.push({ yarn: true, x: b.x, y: b.y - 60, vx: (ship.x > b.x ? 1 : -1) * 130, vy: -75, r: 20, hp: 6, t: 0, spin: 0 }); }
   } else if (b.kind === 'meanie') {                      // Meanie Me: your own build, pointed back at you (kept gentle: slow shots, slow follow)
     const G = b.gear || {}, ck = G.chonky ? CHONKY_K : 1, k2 = 2.2 * ck;
-    b.x += clamp(ship.x - b.x, -1, 1) * Math.min(Math.abs(ship.x - b.x), 85 * dt);     // drifts after you, but much slower than you fly
+    b.x += clamp(ship.x - b.x, -1, 1) * Math.min(Math.abs(ship.x - b.x), (85 + 25 * (G.zoom || 0)) * dt);   // v12.1: Zoomy Thrusters make it follow a bit quicker     // drifts after you, but much slower than you fly
     const lim = Math.max(0, halfW - Math.max(B.span * ck, G.rocket ? meanieDock(G, -1) + 18 : 0) - 12); b.x = clamp(b.x, -lim, lim);   // keep its docked rockets on screen too
     if (b.fireT <= 0) {                                   // your cannon pattern, upside down; Speedy Pew makes it fire more often
       b.fireT = G.speedy ? 0.8 : 1.25; const sp = 175, pew = (x, y, a) => ebullets.push({ x, y, vx: -Math.sin(a) * sp, vy: -Math.cos(a) * sp });
       if (G.twin) for (const s2 of [-1, 1]) { const a = G.triple ? -s2 * WING_A : 0; pew(b.x - s2 * wingX(G) * k2, b.y - (WING_Y + GUN_L) * k2, a); }
       if (G.triple || !G.twin) pew(b.x, b.y - 46 * k2, 0);
     }
+    if (G.mines) { b.mineN = G.mines; b.mineR = MINE_R * MEANIE_MINE_K; b.mineT = b.mineT || [0, 0, 0]; for (let i = 0; i < 3; i++) b.mineT[i] = Math.max(0, b.mineT[i] - dt); }
     if (G.drone) { b.droneT = (b.droneT || 2) - dt; if (b.droneT <= 0) { b.droneT = 2.2; for (const s2 of (G.drone > 1 ? [-1, 1] : [1])) ebullets.push({ x: b.x + s2 * 118, y: b.y - 10, vx: 0, vy: -150 }); } }
     if (G.rocket) { b.rockT = (b.rockT ?? 5) - dt; b.rockLoad = Math.max(0, (b.rockLoad || 0) - dt);
       if (b.rockT <= 0) { b.rockT = G.reload ? 8 : 11; b.rockLoad = MEANIE_RELOAD;              // v11.4: launches from the rockets docked beside it, which then grow back
@@ -1191,6 +1314,7 @@ function updateBoss(dt, s, base, sy) {
     if (b.fireT <= 0) { b.fireT = 3; aimed(b, b.x, b.y - 50, sy, 5, 1.1, 110); }
     if (b.attT <= 0) { b.attT = 4; b.attack = 0.5; for (const o of [-70, 0, 70]) { const f = makeFoe('blob', b.x + o, b.y - 50); f.hp = 1; foes.push(f); } }
   }
+  if (b.kind !== 'meanie' && b.ups.length) updateBossUps(b, dt, B);
 }
 function damageBoss(d) {
   if (!boss || boss.in) return;
@@ -1271,6 +1395,52 @@ function updateFighter(f, dt, sy, halfW) {
   const isl = island(f.y); if (isl && f.x + f.r > isl[0] && f.x - f.r < isl[1]) f.x = f.x < (isl[0] + isl[1]) / 2 ? isl[0] - f.r - 4 : isl[1] + f.r + 4;
 }
 // Rocket Grump: stays on the canyon rim, swivels its tube to follow you and fires a slow homing rocket (pew it to pop it)
+// v13.0 Bomby Bomber: lumbers about up top and fires a homing rocket from under one wing, then the other
+const BOMBER_RELOAD = 4;
+function updateBomber(f, dt, sy) {
+  f.y += cam.v * dt * (f.t < 3 ? 0.55 : 0.82);
+  f.x = f.x0 + Math.sin(f.ph + f.t * 0.6) * 70;
+  for (let i = 0; i < 2; i++) f.load[i] = Math.max(0, f.load[i] - dt);
+  if (onScreen(f.y) && f.y > sy + 140) {
+    f.fireT -= dt * DIFF.shots;
+    if (f.fireT <= 0) { f.fireT = 5.5 + rnd(); const i = f.side < 0 ? 0 : 1; f.load[i] = BOMBER_RELOAD;
+      ebullets.push({ rocket: true, x: f.x + f.side * 36, y: f.y - 14, vx: f.side * 30, vy: -130, r: 10, hp: 2, t: 0 }); f.side = -f.side; }
+  }
+  clampFoe(f);
+}
+// v13.0 Zoomer: zips (super quick) to a new spot near the top, fires one shot at you, zips again
+const ZOOM_ZIP = 0.15, ZOOM_CYCLE = 0.85;
+function updateZoomer(f, dt, sy, halfW) {
+  f.by += cam.v * dt * (f.t < 3 ? 0.6 : 0.82);
+  f.zt += dt;
+  const q = clamp(f.zt / ZOOM_ZIP, 0, 1), e = (1 - Math.cos(q * Math.PI)) / 2;
+  f.x = lerp(f.zx0, f.zx1, e); f.y = f.by + lerp(f.zy0, f.zy1, e); f.zip = q < 1 ? Math.sin(q * Math.PI) : 0;
+  if (f.shot < 1 && f.zt >= ZOOM_ZIP + 0.2) { f.shot = 1;
+    if (onScreen(f.y) && f.y > sy + 120) { const dx = ship.x - f.x, dy = sy - f.y, d = Math.hypot(dx, dy) || 1; ebullets.push({ x: f.x, y: f.y - 8, vx: dx / d * 190, vy: dy / d * 190 - cam.v * 0.2 }); } }
+  if (f.zt >= ZOOM_CYCLE / Math.sqrt(DIFF.shots)) {
+    const [l, r] = walls(f.y), lo = Math.max(l + 30, -halfW + 30), hi = Math.min(r - 30, halfW - 30);
+    let to = f.x; for (let k = 0; k < 6; k++) { to = lerp(lo, hi, rnd()); if (Math.abs(to - f.x) > 90) break; }
+    f.zx0 = f.x; f.zx1 = hi > lo ? to : (l + r) / 2; f.zy0 = f.y - f.by; f.zy1 = (rnd() - 0.5) * 140; f.zt = 0; f.shot = 0;
+  }
+  clampFoe(f);
+}
+// v13.0 Chubby Blob: drifts slowly, puffs up, then spits a slow goo glob that costs two hearts
+function updateChubby(f, dt, sy) {
+  f.y += cam.v * dt * (f.t < 3 ? 0.55 : 0.8);
+  f.x = f.x0 + Math.sin(f.ph + f.t * 0.5) * 40;
+  f.puff = Math.max(0, f.puff - dt);
+  if (onScreen(f.y) && f.y > sy + 140) {
+    f.fireT -= dt * DIFF.shots;
+    if (f.fireT <= 0.6 && f.puff <= 0 && f.fireT > 0) f.puff = 0.6;            // puffs up just before it spits
+    if (f.fireT <= 0) { f.fireT = 3.2 + rnd() * 0.8; const dx = ship.x - f.x, dy = sy - f.y, d = Math.hypot(dx, dy) || 1;
+      ebullets.push({ glob: true, x: f.x, y: f.y - 30, vx: dx / d * 80, vy: dy / d * 80 - cam.v * 0.15, r: 13 }); }
+  }
+  clampFoe(f);
+}
+function clampFoe(f) {
+  const [l, r] = walls(f.y); f.x = clamp(f.x, l + f.r + 6, r - f.r - 6);
+  const isl = island(f.y); if (isl && f.x + f.r > isl[0] && f.x - f.r < isl[1]) f.x = f.x < (isl[0] + isl[1]) / 2 ? isl[0] - f.r - 4 : isl[1] + f.r + 4;
+}
 function updateLauncher(f, dt, sy) {
   placeLauncher(f);
   const dir = -f.side, dx = (ship.x - f.x) * dir, dy = f.y - sy;   // in its own terms: +x into the canyon, +y down the screen
@@ -1320,13 +1490,19 @@ function hurt(what) {
   pop2(ship.x, shipY() + 50, what === 'wall' ? 'bonk!' : 'ouch!');
   if (ship.hp <= 0) die(what);
 }
+// v13.0: a Chubby Blob's glob costs two hearts (a shield still soaks it, one pop)
+function hurtTwice() {
+  if (ship.inv > 0 || state !== 'play') return;
+  const hp0 = ship.hp; hurt('glob');
+  if (state === 'play' && ship.hp < hp0) { ship.inv = 0; hurt('glob'); pop2(ship.x, shipY() + 80, 'splat! -2', false); }
+}
 function boom(x, y, r) { puffs.push({ x, y, r, t: 0 }); }
 // v11.7: Super Awesome Shield hits back: every crack or pop sends out a blast that pops shots and bonks baddies, rocks and bosses nearby
 const BLAST_R = 150;
 function shieldBlast(x, y) {
   puffs.push({ x, y, r: BLAST_R, t: 0, wave: true }); cam.shake = Math.max(cam.shake, 0.25);
   ebullets.forEach(b => { if (!b.gone && Math.hypot(b.x - x, b.y - y) < BLAST_R + (b.r || 0)) { b.gone = true; spark(b.x, b.y); } });
-  for (const f of foes) if (!f.gone && (f.kind === 'worm' ? foeHit(f, x, y, BLAST_R) : Math.hypot(f.x - x, f.y - y) < BLAST_R + f.r * 0.5)) { if (f.kind === 'chonk' || f.kind === 'worm') damageFoe(f, 6); else killFoe(f); }
+  for (const f of foes) if (!f.gone && (f.kind === 'worm' ? foeHit(f, x, y, BLAST_R) : Math.hypot(f.x - x, f.y - y) < BLAST_R + f.r * 0.5)) { if (TOUGH[f.kind]) damageFoe(f, 6); else killFoe(f); }
   for (const r of rocks) if (!r.gone && Math.hypot(r.x - x, r.y - y) < BLAST_R + r.r * 0.5) killRock(r);
   if (boss && !boss.in && bossHit(x, y, BLAST_R * 0.6)) damageBoss(8);
 }
@@ -1376,12 +1552,12 @@ function render() {
   // asteroids and baddies
   rocks.forEach(r => { if (!r.gone && r.y > yBot - 60 && r.y < yTop + 60) drawRock(g, SX(r.x), SY(r.y), r.r * s, r.seed, r.rot); });
   foes.forEach(f => { if (!f.gone && f.y > yBot - 100 && f.y < yTop + 100) drawBaddie(g, f, SX, SY, s); });
-  if (boss) { drawStrike(g, boss, SX, SY, s, time); drawBoss(g, boss, SX(boss.x), SY(boss.y), s, time); }
+  if (boss) { drawStrike(g, boss, SX, SY, s, time); drawBoss(g, boss, SX(boss.x), SY(boss.y), s, time); if (boss.kind !== 'meanie' && boss.ups.length) drawBossUps(g, boss, SX, SY, s, time); }
   // shots
   g.lineWidth = Math.max(2, 3.4 * s);
   bullets.forEach(b => { if (b.sup) { drawSuperPew(g, b, SX, SY, s); return; } const l = (b.small ? 9 : 14), n = Math.hypot(b.vx, b.vy) || 1; g.beginPath(); g.moveTo(SX(b.x), SY(b.y)); g.lineTo(SX(b.x - b.vx / n * l), SY(b.y - b.vy / n * l)); g.stroke(); });
   g.lineWidth = Math.max(1.6, 2.2 * s);
-  ebullets.forEach(b => { if (b.yarn) { drawYarn(g, SX(b.x), SY(b.y), b.r * s, b.spin); return; } if (b.rocket) { drawRocket(g, SX(b.x), SY(b.y), s * 0.9, Math.atan2(b.vx, b.vy), time, 0.8); return; } g.beginPath(); g.arc(SX(b.x), SY(b.y), 6 * s, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.beginPath(); g.arc(SX(b.x) - 2 * s, SY(b.y) - 2 * s, 1.6 * s, 0, TAU); g.stroke(); });
+  ebullets.forEach(b => { if (b.glob) { drawGlob(g, SX(b.x), SY(b.y), s, time); return; } if (b.yarn) { drawYarn(g, SX(b.x), SY(b.y), b.r * s, b.spin); return; } if (b.rocket) { drawRocket(g, SX(b.x), SY(b.y), s * 0.9, Math.atan2(b.vx, b.vy), time, 0.8); return; } g.beginPath(); g.arc(SX(b.x), SY(b.y), 6 * s, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.beginPath(); g.arc(SX(b.x) - 2 * s, SY(b.y) - 2 * s, 1.6 * s, 0, TAU); g.stroke(); });
   if (beam) {                                           // Mega Laser beam: a bold outline with a wobbly middle
     const x = SX(beam.x), y0 = SY(beam.y0), y1 = SY(beam.y1), w = (7 + Math.sin(time * 40) * 1.2) * s;
     g.save(); g.lineWidth = Math.max(1.6, 2.6 * s); g.fillStyle = '#fff'; g.beginPath(); g.rect(x - w, y1, w * 2, y0 - y1); g.fill(); g.stroke();
@@ -1582,7 +1758,7 @@ const padR = () => clamp(Math.min(H * 0.11, W * 0.14), 36, 56);
 const padY = () => H - SAFE.b - padR() - 34;
 const stickHome = () => swapped ? W - SAFE.r - 26 - padR() : SAFE.l + 26 + padR();
 const fireX = () => swapped ? SAFE.l + 26 + padR() : W - SAFE.r - 26 - padR();
-const padTop = s => touch ? (padR() * 2 + 40) / s * 0.55 : 0;   // keep the ship a little above your thumbs
+const padTop = s => touch && !wideLow() ? (padR() * 2 + 40) / s * 0.55 : 0;   // keep the ship a little above your thumbs
 function drawHUD() {
   const g = ctx, rng = mulberry(777 + Math.floor(time * 7) * 31);
   const pad = 12, L = SAFE.l + pad, T = SAFE.t + pad, Rx = W - SAFE.r - pad, small = W < 420 || H < 420;
@@ -1599,12 +1775,13 @@ function drawHUD() {
   g.fillText(`Lv ${lv}  xp`, Rx - 2, by - 2);
   bar(g, bx, by, bw, bh, frac, rng);
   if (boss && !boss.in) {                              // boss health bar, under the hearts and the XP bar
-    const bw2 = clamp(W - 80, 140, 320), bx2 = W / 2 - bw2 / 2, by2 = T + (small ? 98 : 112);
+    const bw2 = wideLow() ? clamp(W * 0.34, 140, 300) : clamp(W - 80, 140, 320), bx2 = W / 2 - bw2 / 2, by2 = T + (wideLow() ? 20 : small ? 98 : 112);   // v12.1: top middle when the phone is on its side
     g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.font = `700 ${small ? 17 : 20}px ${FONT}`;
     g.fillText(boss.name, W / 2, by2 - 2); bar(g, bx2, by2, bw2, 14, boss.hp / boss.max, rng);
+    if (boss.ups.length) { g.fillStyle = '#777'; g.textBaseline = 'top'; g.font = `700 ${small ? 14 : 16}px ${FONT}`; const names = boss.ups.map(c => BOSS_CARDS[c]), two = upLines(boss) > 1, h = Math.ceil(names.length / 2); if (two) { g.fillText('+ ' + names.slice(0, h).join(', '), W / 2, by2 + 17); g.fillText(names.slice(h).join(', '), W / 2, by2 + 35); } else g.fillText('+ ' + names.join(', '), W / 2, by2 + 17); }
   }
   if (toasts.length) { const t = toasts[toasts.length - 1], a = Math.min(1, t.life / 0.4, (t.max - t.life) / 0.2 + 0.2);
-    g.globalAlpha = a; g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${small ? 26 : 32}px ${FONT}`; g.fillText(t.text, W / 2, T + (small ? 120 : 100) + (boss ? 50 : 0) - (1 - a) * 10); g.globalAlpha = 1; }
+    g.globalAlpha = a; g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${small ? 26 : 32}px ${FONT}`; g.fillText(t.text, W / 2, (wideLow() ? T + 62 : T + (small ? 120 : 100) + (boss ? 50 : 0)) - (1 - a) * 10); g.globalAlpha = 1; }
   if (state === 'count') {
     const n = Math.ceil(countT / (COUNT_T / 3)), k = 1 - (countT % (COUNT_T / 3)) / (COUNT_T / 3);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = Math.min(1, (1 - k) / 0.25 + 0.15);
@@ -1759,7 +1936,7 @@ function die(cause) {
   state = 'dying'; deathT = 0; clearInput(); ship.spin = 0; boom(ship.x, shipY(), 50);
   saveBest();
   const m = Math.floor(cam.y / UNIT_M).toLocaleString();
-  $('deadMsg').textContent = `${cause === 'wall' ? 'Bonk! Into the canyon wall' : cause === 'rock' ? 'Bonk! An asteroid got you' : cause === 'shot' ? 'Pop! A bubble shot got you' : cause === 'boss' ? 'Ouch! The boss got you' : 'Ouch! A baddie got you'} after ${m} m. You popped ${popped} baddie${popped === 1 ? '' : 's'}.`;
+  $('deadMsg').textContent = `${cause === 'wall' ? 'Bonk! Into the canyon wall' : cause === 'rock' ? 'Bonk! An asteroid got you' : cause === 'glob' ? 'Splat! A goo glob got you' : cause === 'shot' ? 'Pop! A bubble shot got you' : cause === 'boss' ? 'Ouch! The boss got you' : 'Ouch! A baddie got you'} after ${m} m. You popped ${popped} baddie${popped === 1 ? '' : 's'}.`;
   $('deadScore').textContent = (newBest ? 'New high score! ' : 'Score: ') + `${score.toLocaleString()} pts`;
   $('deadBest').textContent = newBest ? '' : `Best on ${diffKey}: ${bestNow.toLocaleString()} pts`;
   closeEntry(); offerEntry();
