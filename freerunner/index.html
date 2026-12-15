@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Squiggle Freerunner Game v7.4</title>
+<title>Squiggle Freerunner Game v7.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
@@ -174,15 +174,23 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .card canvas#deadArt{width:160px;height:110px}
 @media (orientation:portrait) and (max-height:780px){ #startOv #startArt{width:170px;height:94px} }
 #restartBtn{left:auto;bottom:auto;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top))}
+/* v-shared: "best played sideways" pop-up for portrait screens */
+#rotOv{z-index:20}
+#rotOv .card{max-width:300px}
+.card canvas#rotArt{width:150px;height:112px}
+#rotOv .btn{margin-top:10px}
+/* card pictures keep their 4:3 shape in every orientation */
+.card .mut canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;margin:0 auto}
+@media (max-height:480px){ .card .mut canvas{max-width:84px} }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="safe"></div>
-<div id="brand" class="hidden"><div class="t">Squiggle Freerunner Game</div><div class="v">v7.4</div></div>
+<div id="brand" class="hidden"><div class="t">Squiggle Freerunner Game</div><div class="v">v7.5</div></div>
 
 <div class="overlay" id="startOv"><div class="card">
-  <h1>Squiggle Freerunner Game</h1><div class="ver">v7.4</div>
+  <h1>Squiggle Freerunner Game</h1><div class="ver">v7.5</div>
   <canvas id="startArt" width="400" height="220"></canvas>
   <p>Run, run, run across the rooftops!<br>Leap the gaps and hop the AC units.<br>How far can you go?</p>
   <div class="diffs" id="diffs">
@@ -285,10 +293,17 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   <div class="lbnote" id="saveNote"></div>
 </div>
 
+<div class="overlay hidden" id="rotOv"><div class="card">
+  <canvas id="rotArt" width="300" height="224"></canvas>
+  <h2>Best played sideways!</h2>
+  <p>Turn your phone on its side for the biggest, comfiest view.</p>
+  <button class="btn small" id="rotOk">No thanks</button>
+</div></div>
+
 <script>
 (() => {
 'use strict';
-const VERSION = '7.4';
+const VERSION = '7.5';
 const TAU = Math.PI * 2, D = Math.PI / 180;
 const FONT = "'Gaegu','Comic Sans MS',cursive";
 const INK = '#111';
@@ -1998,6 +2013,42 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// ---------- "Best played sideways" pop-up (shared by all the Squiggle games) ----------
+// Shows over the main menu whenever the screen is portrait. Turning the phone hides it; "No thanks" hides it until
+// you next come back to the menu (or turn the phone sideways and back), so it's offered every time, never mid-game.
+let rotNo = false;
+function checkRot() {
+  const menu = !document.getElementById('startOv').classList.contains('hidden'), tall = innerHeight > innerWidth * 1.1;
+  if (!menu || !tall) rotNo = false;
+  document.getElementById('rotOv').classList.toggle('hidden', !(menu && tall && !rotNo));
+}
+document.getElementById('rotOk').onclick = () => { rotNo = true; document.getElementById('rotOv').classList.add('hidden'); };
+window.addEventListener('resize', () => setTimeout(checkRot, 60));
+setInterval(checkRot, 500);
+checkRot();
+// a little phone with a happy face, tipping over onto its side, with a curvy arrow
+function drawRotArt(t) {
+  const c = document.getElementById('rotArt'); if (!c || document.getElementById('rotOv').classList.contains('hidden')) return;
+  const g = c.getContext('2d'), INK2 = '#111'; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(2, 0, 0, 2, 0, 0);
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = INK2;
+  const q = (t % 3) / 3, turn = q < 0.25 ? 0 : q < 0.55 ? (1 - Math.cos((q - 0.25) / 0.3 * Math.PI)) / 2 : 1, a = -turn * Math.PI / 2;   // tips anticlockwise (comfier for most people), the same way the arrow goes
+  g.save(); g.translate(75, 60); g.rotate(a);
+  const w = 34, h = 58, r = 8;
+  g.beginPath(); g.moveTo(-w / 2 + r, -h / 2); g.arcTo(w / 2, -h / 2, w / 2, h / 2, r); g.arcTo(w / 2, h / 2, -w / 2, h / 2, r); g.arcTo(-w / 2, h / 2, -w / 2, -h / 2, r); g.arcTo(-w / 2, -h / 2, w / 2, -h / 2, r); g.closePath();
+  g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.stroke();
+  g.lineWidth = 1.8; g.beginPath(); g.moveTo(-5, -h / 2 + 5); g.lineTo(5, -h / 2 + 5); g.stroke();
+  g.rotate(-a);                                     // the face stays upright, and smiles once it's sideways
+  const happy = turn > 0.9;
+  for (const s of [-1, 1]) { if (happy) { g.beginPath(); g.arc(s * 6, -3, 3, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } else { g.beginPath(); g.ellipse(s * 6, -3, 1.8, 2.2, 0, 0, Math.PI * 2); g.fillStyle = INK2; g.fill(); } }
+  g.beginPath(); if (happy) { g.moveTo(-5, 4); g.quadraticCurveTo(0, 10, 5, 4); } else { g.moveTo(-3, 6); g.lineTo(3, 6); } g.stroke();
+  g.restore();
+  g.save(); g.translate(150, 0); g.scale(-1, 1);       // the curvy arrow, mirrored so it curls anticlockwise
+  g.lineWidth = 2.4; g.beginPath(); g.arc(75, 60, 46, -Math.PI * 0.95, -Math.PI * 0.55); g.stroke();
+  const ex = 75 + Math.cos(-Math.PI * 0.55) * 46, ey = 60 + Math.sin(-Math.PI * 0.55) * 46;
+  g.beginPath(); g.moveTo(ex - 8, ey - 4); g.lineTo(ex, ey); g.lineTo(ex - 6, ey + 7); g.stroke(); g.restore();
+  for (const [sx, sy] of [[18, 22], [134, 96]]) { const k = 3 + Math.sin(t * 5 + sx) * 1.5; g.beginPath(); g.moveTo(sx - k, sy); g.lineTo(sx + k, sy); g.moveTo(sx, sy - k); g.lineTo(sx, sy + k); g.stroke(); }
+}
+(function rotLoop(now) { drawRotArt(now / 1000); requestAnimationFrame(rotLoop); })(0);
 })();
 </script>
 </body>
