@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Squiggle Evolution Game v18.3</title>
+<title>Squiggle Evolution Game v20.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
@@ -183,10 +183,10 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <body>
 <canvas id="game"></canvas>
 <div id="safe"></div>
-<div id="brand" class="hidden"><div class="t">Squiggle Evolution Game</div><div class="v">v18.3</div></div>
+<div id="brand" class="hidden"><div class="t">Squiggle Evolution Game</div><div class="v">v20.1</div></div>
 
 <div class="overlay" id="startOv"><div class="card">
-  <h1>Squiggle Evolution Game</h1><div class="ver">v18.3</div>
+  <h1>Squiggle Evolution Game</h1><div class="ver">v20.1</div>
   <canvas id="startArt" width="320" height="240"></canvas>
   <p>You're a teeny tiny cell!<br>Eat creatures your size or smaller.<br>Avoid the grumpy ones.</p>
   <div class="diffs" id="diffs">
@@ -300,37 +300,58 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <script>
 (() => {
 'use strict';
-const VERSION = '18.3';
+const VERSION = '20.1';
 const TAU = Math.PI * 2;
 const FONT = "'Gaegu','Comic Sans MS',cursive";
 const INK = '#111';
 
 // ---------- Tuning ----------
-const MAXL = 23;                                   // levels: a mutation every 3rd level (2, 5, 8 ...), half a size of growth on the two between
-const MAXT = 9;                                    // creature tiers
+const MAXL = 32;                                   // levels: a mutation every 3rd level (2, 5, 8 ...), half a size of growth on the two between
+const MAXT = 21;                                   // creature tiers (v20.0: every half size from 0.5 to 10.5 has its own creature)
 // the size you need to be to eat each tier (the Blobling sits on the first half-size step)
-const TIER_SIZE = [0, 1, 1.5, 2, 3, 4, 5, 6, 7, 8];
+const TIER_SIZE = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5];
+// a tier's size plus one, so sight, bites and spawns go by size, not list position
+const tierLv = l => TIER_SIZE[l] + 1;
 function sizeTier(s) { let t = 1; for (let i = 1; i <= MAXT; i++) if (TIER_SIZE[i] <= s + 1e-6) t = i; return t; }
-const MAXS = 8;                                    // player sizes (you grow in half-size steps)
-const PLAYER_R = [0, 16, 22, 30, 40, 52, 66, 82, 145];   // player radius per whole size
-function playerR(s) { const a = Math.floor(s), f = s - a; return f ? PLAYER_R[a] + (PLAYER_R[a + 1] - PLAYER_R[a]) * f : PLAYER_R[a]; }
-const XP_NEED  = [0, 0, 7, 12, 19, 31, 45, 65, 92, 125, 169, 230, 302, 401, 536, 687, 909, 1243, 1574, 1974, 2453, 2996, 3643, 4411];  // total XP needed to reach each level
+const MAXS = 10.5;                                    // player sizes (you grow in half-size steps)
+const START_SIZE = 0.5;                            // v20.0: you start as a teeny cell at size 0.5
+// player radius: the same ×1.135 every half size, 12 at size 0.5 up to 150 at size 10.5 (so every threat is ~1.2× you)
+function playerR(s) { return 12 * Math.pow(12.5, (s - START_SIZE) / 10); }
+const PLAYER_R = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(playerR);   // whole sizes (kept for tools)
+const XP_NEED  = [0,  0,  5,  10,  21,  31,  42,  59,  75,  92,  114,  143,  172,  207,  254,  302,  362,  435,  509,  603,  722,  843,  997,  1192,  1388,  1639,  1960,  2283,  2692,  3207,  3727,  4371,  5148];  // total XP needed to reach each level (v20.0: ~5 snacks a level early, ~7 late)  // total XP needed to reach each level
 const FOOD_SHRINK = 0.25;                          // food spawns less as you grow: x1 at size 1 down to x0.44 at size 6
 const FRENZY = 5;                                  // seconds of feeding frenzy after reaching the Top of the Pond
 const BASE_SPEED = 200, TAIL_MULT = 1.3, WIDE_TAIL_MULT = 1.5, FIN_TAIL_MULT = 1.7;   // Tail / Wide Tail / Finned Tail
 // Creature sizes: each tier looks about the size of the matching player size (so you can just eat it),
 // and clearly bigger than the size below (so it's a real threat). The Snapfish is long and slim, so its r is larger.
+// v20.0: 21 creatures in evolution order (simplest first), one per half size from 0.5. kind = which drawing (numbers = the original nine).
+// Puffling sits before Snaily and Octopop on purpose (Kev's call).
+// v20.1: from size 6 up, creatures get steadily bigger (×1.35 by the end) so threats still look big next to a well-mutated you.
 const TYPES = [null,
-  { name:'Speck',     r:13, wander:40, flee:95,  xp:1,  chase:0   },
-  { name:'Blobling',  r:19, wander:45, flee:105, xp:2,  chase:120 },
-  { name:'Wiggler',   r:22, wander:60, flee:115, xp:3,  chase:150 },
-  { name:'Wiggleworm',r:27, wander:60, flee:130, xp:6,  chase:185 },
-  { name:'Puffling',  r:40, wander:65, flee:135, xp:9,  chase:215 },
-  { name:'Jellybop',  r:51, wander:55, flee:145, xp:15, chase:250 },
-  { name:'Chompfish', r:71, wander:75, flee:160, xp:30, chase:300 },
-  { name:'Octopop',   r:88, wander:70, flee:175, xp:55, chase:335 },
-  { name:'Snapfish',  r:147, wander:85, flee:195, xp:100, chase:365 },
+  { name:'Speck',      kind:1, r:10, wander:40, flee:95, xp:1, chase:0 },
+  { name:'Blobling',   kind:2, r:14, wander:45, flee:100, xp:2, chase:110 },
+  { name:'Wiggler',    kind:3, r:16, wander:60, flee:105, xp:2, chase:130 },
+  { name:'Spongelet',  kind:'sponge', r:20, wander:30, flee:110, xp:3, chase:150 },
+  { name:'Glimmerjel', kind:'comb', r:22, wander:40, flee:115, xp:3, chase:165 },
+  { name:'Jellybop',   kind:6, r:25, wander:55, flee:120, xp:4, chase:180 },
+  { name:'Flatty',     kind:'flatworm', r:29, wander:45, flee:125, xp:5, chase:192 },
+  { name:'Wiggleworm', kind:4, r:26, wander:60, flee:130, xp:6, chase:205 },
+  { name:'Puffling',   kind:5, r:33, wander:65, flee:135, xp:8, chase:215 },
+  { name:'Snaily',     kind:'snail', r:48, wander:30, flee:140, xp:10, chase:225 },
+  { name:'Octopop',    kind:8, r:40, wander:70, flee:145, xp:12, chase:240 },
+  { name:'Chompfish',  kind:7, r:51, wander:75, flee:150, xp:15, chase:255 },
+  { name:'Frillfin',   kind:'lion', r:55, wander:65, flee:155, xp:19, chase:270 },
+  { name:'Shrimplet',  kind:'shrimp', r:86, wander:70, flee:160, xp:24, chase:290 },
+  { name:'Crabbit',    kind:'crab', r:79, wander:55, flee:165, xp:30, chase:305 },
+  { name:'Glowgulp',   kind:'angler', r:95, wander:60, flee:170, xp:38, chase:318 },
+  { name:'Sunbop',     kind:'sun', r:109, wander:50, flee:175, xp:48, chase:330 },
+  { name:'Zappeel',    kind:'eel', r:106, wander:80, flee:180, xp:60, chase:340 },
+  { name:'Flappray',   kind:'ray', r:178, wander:70, flee:185, xp:75, chase:350 },
+  { name:'Hammy',      kind:'hammer', r:202, wander:85, flee:190, xp:92, chase:358 },
+  { name:'Snapfish',   kind:9, r:200, wander:85, flee:195, xp:110, chase:365 },
 ];
+// long creatures: contact is measured to a line along the body [back, front, thickness] in r units
+const LONG = { 9:[1.2, 1.6, 0.5], eel:[2.3, 1.0, 0.6], hammer:[1.0, 0.9, 0.45], flatworm:[1.4, 1.4, 0.45] };
 // Difficulty: dmg = damage taken, chase = threat chase speed, sight = how far threats notice you,
 // threats = how often bigger creatures spawn, regen = health/sec, heal = healing from eating,
 // minThreats = bigger creatures always kept prowling nearby until you're Top of the Pond
@@ -529,7 +550,7 @@ function drawFins(g, p, lw, rng) {
 // Wiggly Body: body sections behind the head, each a little smaller, following the head like Snake.
 // segs = [{x, y, a}] from just behind the head to the last section; a = the way that section is facing.
 // Some mutations show on every section: scales / Scale Armor, spines, fins, seaweed; the tail sits on the last one.
-function segRadius(r, i) { return r * Math.pow(0.88, i + 1); }
+function segRadius(r, i) { return r * Math.pow(0.75, i + 1); }   // v20.1: tapers faster (was 0.88) so a long body doesn't swell you
 function drawSegments(g, p, segs, lw, rng) {
   const n = segs.length, last = segs[n - 1], rl = segRadius(p.r, n - 1);
   if (p.tail) drawTail(g, { ...p, x:last.x, y:last.y, heading:last.a, r:rl }, lw);
@@ -773,12 +794,342 @@ function drawPlayer(g, p, rng, lw) {
   g.restore();
 }
 
-function drawCreature(g, c, rng, lw, t) {
+// Creatures added in v19.0/v20.0 (drawn by kind name). Same conventions as drawCreature: at (0,0) facing right.
+function tubeOutline(g, cen, wAt) {                     // a tapering outline around a centreline, filled white
+  const n = cen.length - 1, L = [], R = [];
+  for (let j = 0; j <= n; j++) {
+    const a0 = cen[Math.max(0, j - 1)], a1 = cen[Math.min(n, j + 1)], an = Math.atan2(a1[1] - a0[1], a1[0] - a0[0]), w = wAt(j / n);
+    L.push([cen[j][0] - Math.sin(an) * w, cen[j][1] + Math.cos(an) * w]); R.push([cen[j][0] + Math.sin(an) * w, cen[j][1] - Math.cos(an) * w]);
+  }
+  const edge = L.concat(R.reverse());
+  g.beginPath(); g.moveTo(edge[0][0], edge[0][1]);
+  for (let j = 1; j < edge.length - 1; j++) g.quadraticCurveTo(edge[j][0], edge[j][1], (edge[j][0] + edge[j + 1][0]) / 2, (edge[j][1] + edge[j + 1][1]) / 2);
+  g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+}
+function sideFace(g, x, y, er, m, rng, r, noMouth) {             // one-eyed side view face (like the Chompfish): eye, brow, tear, smile, blush
+  eye(g, x, y, er);
+  if (m === 'angry') line(g, x - er * 1.9, y - er * 2.6, x + er * 1.6, y - er * 1.4, rng, 0.03);
+  if (m === 'scared') tear(g, x - er * 2.2, y - er * 2.4, er * 0.75);
+  if (!noMouth) { g.beginPath();
+  if (m === 'angry') { g.moveTo(x + er * 0.6, y + er * 3.0); g.quadraticCurveTo(x + er * 1.6, y + er * 2.2, x + er * 2.6, y + er * 2.9); }
+  else if (m === 'scared') { g.moveTo(x + er * 0.6, y + er * 2.6); for (let i = 1; i <= 4; i++) g.lineTo(x + er * 0.6 + i * er * 0.5, y + er * (i % 2 ? 2.3 : 2.6)); }
+  else { g.moveTo(x + er * 0.7, y + er * 2.3); g.quadraticCurveTo(x + er * 1.5, y + er * 3.2, x + er * 2.4, y + er * 2.3); }
+  g.stroke(); }
+  const lw = g.lineWidth; g.lineWidth = lw * 0.6; blush(g, x - er * 0.4, y + er * 2.4, er * 0.9, rng); g.lineWidth = lw;
+}
+
+function drawNew(g, c, rng, lw, t) {
   g.save(); g.translate(c.x, c.y); g.scale(c.face, 1);
   g.rotate(clamp(c.vy / 250, -0.4, 0.4) * c.face);
   g.lineWidth = lw; g.strokeStyle = INK;
   const r = c.r, m = c.mood, tt = t + c.phase;
-  switch (c.level) {
+  switch (c.kind) {
+    case 'crab': {                                       // Crabbit: a round shell, two big snippy claws, scuttly legs
+      const walk = tt * 8;
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {   // three legs a side, tapping
+        const bx = s * r * (0.4 + i * 0.22), by = r * 0.3, lift = Math.max(0, Math.sin(walk + i * 2.1 + (s > 0 ? 0 : Math.PI))) * r * 0.12;
+        const kx = bx + s * r * 0.38, ky = by + r * 0.05 - lift, fx = kx + s * r * 0.1, fy = ky + r * 0.42;
+        g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(kx - s * r * 0.1, ky - r * 0.06, kx, ky); g.lineTo(fx, fy); g.stroke();
+      }
+      const snip = (Math.sin(tt * 5) + 1) / 2 * 0.55;
+      for (const s of [-1, 1]) {                         // arms up, big claws on top
+        const bx = s * r * 0.78, by = -r * 0.2, cx = s * r * 1.22, cy = -r * 0.78 + Math.sin(tt * 2.2 + s) * r * 0.05;
+        g.save(); g.lineWidth = lw * 1.15; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(s * r * 1.15, -r * 0.3, cx, cy + r * 0.18); g.stroke(); g.restore();
+        g.save(); g.translate(cx, cy); g.rotate(-Math.PI / 2 + s * 0.35); g.scale(1, s);
+        const Lc = r * 0.62;
+        g.save(); g.rotate(snip * 0.5);                  // bottom pincer opens and closes
+        g.beginPath(); g.moveTo(0, r * 0.02); g.quadraticCurveTo(Lc * 0.55, Lc * 0.42, Lc * 0.95, Lc * 0.08); g.quadraticCurveTo(Lc * 0.5, Lc * 0.12, 0, -r * 0.02);
+        g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.restore();
+        g.beginPath(); g.moveTo(0, r * 0.04); g.quadraticCurveTo(Lc * 0.45, -Lc * 0.75, Lc, -Lc * 0.1); g.quadraticCurveTo(Lc * 0.55, -Lc * 0.05, 0, Lc * 0.12);
+        g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+        blob(g, -Lc * 0.08, 0, Lc * 0.36, Lc * 0.32, rng);  // the claw's palm
+        g.restore();
+      }
+      blob(g, 0, 0, r * 1.02, r * 0.7, rng);              // shell
+      g.save(); g.lineWidth = lw * 0.6;                    // little shell bumps
+      for (const [sx, sy, sr] of [[-0.55, -0.32, 0.08], [-0.3, -0.5, 0.06], [0.62, -0.3, 0.07]]) { g.beginPath(); g.arc(sx * r, sy * r, sr * r, 0, TAU); g.stroke(); }
+      g.restore();
+      face2(g, r * 0.05, -r * 0.02, r * 0.25, m, rng);
+      g.lineWidth = lw * 0.6; blush(g, -r * 0.5, r * 0.22, r * 0.1, rng); blush(g, r * 0.6, r * 0.22, r * 0.1, rng);
+      break;
+    }
+    case 'seahorse': {                                   // Seapony: tall, round tummy, curly tail, tube snout, a fluttery back fin
+      const bob = Math.sin(tt * 2.2) * r * 0.05; g.translate(0, bob);
+      const cen = [], n = 32, wig = Math.sin(tt * 1.6) * 0.15;   // tail: down and back from the tummy, then curls forward underneath
+      const C = [r * 0.02, r * 1.42];
+      for (let j = 0; j <= n; j++) {
+        const u = j / n;
+        if (u < 0.3) { const v = u / 0.3; cen.push([-r * 0.12 - v * r * 0.26, r * 0.62 + v * r * 0.8]); }
+        else { const v = (u - 0.3) / 0.7, a = Math.PI - v * 4.4 + wig * v, R = r * 0.36 * (1 - v * 0.62);
+          cen.push([C[0] + Math.cos(a) * R, C[1] + Math.sin(a) * R]); }
+      }
+      tubeOutline(g, cen, u => r * (0.25 * (1 - u) + 0.04));
+      g.save(); g.lineWidth = lw * 0.55;                  // little ridge ticks along the tail
+      for (let j = 3; j < n * 0.7; j += 3) { const a0 = cen[j - 1], a1 = cen[j + 1], an = Math.atan2(a1[1] - a0[1], a1[0] - a0[0]), w = r * (0.25 * (1 - j / n) + 0.04);
+        const ox = cen[j][0] - Math.sin(an) * w, oy = cen[j][1] + Math.cos(an) * w;
+        line(g, ox, oy, ox - Math.sin(an) * r * 0.08, oy + Math.cos(an) * r * 0.08, rng, 0.05); }
+      g.restore();
+      const fl = Math.sin(tt * 9) * 0.12;                // back fin flutter
+      g.beginPath(); g.moveTo(-r * 0.6, -r * 0.2); g.quadraticCurveTo(-r * (1.05 + fl), -r * 0.05, -r * 0.62, r * 0.32); g.closePath();
+      g.fillStyle = '#fff'; g.fill(); g.stroke();
+      g.save(); g.lineWidth = lw * 0.6; for (const k of [0.15, 0.5]) line(g, -r * 0.62, -r * 0.2 + k * r * 0.5, -r * (0.85 + fl * 0.6), -r * 0.1 + k * r * 0.45, rng, 0.04); g.restore();
+      blob(g, 0, r * 0.15, r * 0.66, r * 0.72, rng);      // tummy
+      g.save(); g.lineWidth = lw * 0.6;                    // tummy ridges
+      for (const k of [-0.1, 0.18, 0.46]) { g.beginPath(); g.arc(r * 0.05, k * r, r * 0.6, -0.15, 0.6); g.stroke(); }
+      g.restore();
+      for (let i = 0; i < 3; i++) {                        // little crest spikes on the head
+        const a = -Math.PI / 2 - 0.9 + i * 0.45, bx = r * 0.05 + Math.cos(a) * r * 0.44, by = -r * 0.72 + Math.sin(a) * r * 0.4;
+        g.beginPath(); g.moveTo(bx - r * 0.07, by + r * 0.02); g.lineTo(bx + Math.cos(a) * r * 0.2, by + Math.sin(a) * r * 0.2); g.lineTo(bx + r * 0.07, by + r * 0.04); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      }
+      tubeOutline(g, [[r * 0.25, -r * 0.62], [r * 0.6, -r * 0.6], [r * 0.92, -r * 0.52]], u => r * 0.085);   // long tube snout
+      g.beginPath(); g.ellipse(r * 0.94, -r * 0.52, r * 0.06, r * 0.11, 0.3, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke();   // little round mouth at the tip
+      blob(g, r * 0.08, -r * 0.7, r * 0.48, r * 0.43, rng);   // head
+      sideFace(g, r * 0.2, -r * 0.78, r * 0.11, m, rng, r);
+      break;
+    }
+    case 'turtle': {                                     // Shellby: a big dome shell, paddling flippers, a happy head poking out
+      const pad = Math.sin(tt * 3);
+      const flip = (x, y, L, a) => { g.save(); g.translate(x, y); g.rotate(a);
+        g.beginPath(); g.moveTo(0, -L * 0.18); g.bezierCurveTo(L * 0.5, -L * 0.35, L * 1.05, -L * 0.1, L, L * 0.08); g.bezierCurveTo(L * 0.7, L * 0.25, L * 0.3, L * 0.22, 0, L * 0.18);
+        g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.restore(); };
+      flip(r * 0.5, r * 0.15, r * 0.7, 0.9 + pad * 0.35);      // far side flippers (peek out behind the shell)
+      flip(-r * 0.55, r * 0.2, r * 0.45, 2.2 - pad * 0.3);
+      g.beginPath(); g.moveTo(-r * 0.9, r * 0.12); g.lineTo(-r * 1.22, r * 0.3); g.lineTo(-r * 0.85, r * 0.32); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();   // tail
+      const hx = r * 1.08, hy = -r * 0.05 + Math.sin(tt * 1.5) * r * 0.04;
+      tubeOutline(g, [[r * 0.6, r * 0.1], [r * 0.85, r * 0.02], [hx - r * 0.1, hy]], () => r * 0.17);   // neck
+      blob(g, hx, hy, r * 0.4, r * 0.34, rng);              // head
+      sideFace(g, hx + r * 0.08, hy - r * 0.08, r * 0.09, m, rng, r);
+      // shell: a dome with a scalloped rim
+      g.beginPath(); g.moveTo(-r * 0.98, r * 0.2);
+      g.bezierCurveTo(-r * 0.95, -r * 0.95, r * 0.95, -r * 0.95, r * 0.98, r * 0.2);
+      const N = 7; for (let i = 0; i < N; i++) { const x0 = r * 0.98 - i * 1.96 * r / N, x1 = x0 - 1.96 * r / N; g.quadraticCurveTo((x0 + x1) / 2, r * 0.42, x1, r * 0.2); }
+      g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      g.save(); g.lineWidth = lw * 0.65;                    // shell plates: a middle hexagon and spokes out to the rim
+      const P = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; P.push([Math.cos(a) * r * 0.32, -r * 0.34 + Math.sin(a) * r * 0.24]); }
+      g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke();
+      for (const [i, ex, ey] of [[0, 0.9, -0.05], [3, -0.9, -0.05], [1, 0.42, 0.06], [2, -0.42, 0.06], [4, -0.45, -0.72], [5, 0.45, -0.72]]) line(g, P[i][0], P[i][1], ex * r, ey * r, rng, 0.04);
+      g.beginPath(); g.moveTo(-r * 0.93, r * 0.05); g.quadraticCurveTo(0, -r * 0.05, r * 0.93, r * 0.05); g.stroke();
+      g.restore();
+      flip(r * 0.45, r * 0.3, r * 0.78, 1.1 - pad * 0.45);     // near side flippers, in front
+      flip(-r * 0.6, r * 0.32, r * 0.5, 2.0 + pad * 0.35);
+      break;
+    }
+    case 'eel': {                                        // Zappeel: a long wavy eel with a frilly fin and a big friendly head; little zaps when grumpy
+      const n = 24, HX = r * 0.35, L = r * 3.0, cen = [];
+      for (let i = 0; i <= n; i++) { const u = i / n; cen.push([HX - L + L * u, Math.sin(u * 2.2 * Math.PI - tt * 6) * r * 0.38 * (1 - u) * (1 - u * 0.3)]); }
+      const wAt = u => r * (0.06 + 0.4 * Math.sin(Math.min(1, u * 1.4) * Math.PI / 2));
+      g.save(); g.lineWidth = lw * 0.9;                     // frilly fin along the back
+      const fin = [];
+      for (let i = 2; i <= n - 3; i++) { const a = cen[i - 1], b = cen[i + 1], an = Math.atan2(b[1] - a[1], b[0] - a[0]), w = wAt(i / n) + r * (0.14 + 0.05 * Math.sin(i * 1.7 - tt * 8));
+        fin.push([cen[i][0] + Math.sin(an) * w, cen[i][1] - Math.cos(an) * w]); }
+      g.beginPath(); g.moveTo(cen[2][0], cen[2][1]); fin.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(cen[n - 3][0], cen[n - 3][1]); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      g.restore();
+      tubeOutline(g, cen, wAt);
+      g.save(); g.lineWidth = lw * 0.55;                    // a few spots down the body
+      for (let i = 5; i < n - 3; i += 4) { g.beginPath(); g.arc(cen[i][0], cen[i][1], r * 0.06, 0, TAU); g.stroke(); }
+      g.restore();
+      const hx = cen[n][0] + r * 0.2, hy = cen[n][1];
+      blob(g, hx + r * 0.12, hy, r * 1.08, r * 0.8, rng);  // big head, stretched forward a little: halfway to a Snapfish
+      g.beginPath(); g.moveTo(hx + r * 1.17, hy + r * 0.12); g.quadraticCurveTo(hx + r * 0.85, hy + r * 0.36, hx + r * 0.38, hy + r * 0.3); g.stroke();   // jaw line
+      g.beginPath();                                    // three little teeth
+      for (const u of [0.25, 0.48, 0.7]) { const x = hx + r * (1.17 - u * 0.79), y = hy + r * (0.12 + Math.sin(u * Math.PI) * 0.14 + u * 0.1);
+        g.moveTo(x - r * 0.06, y - r * 0.01); g.lineTo(x - r * 0.02, y + r * 0.11); g.lineTo(x + r * 0.03, y - r * 0.02); }
+      g.fillStyle = '#fff'; g.fill(); g.stroke();
+      sideFace(g, hx + r * 0.62, hy - r * 0.25, r * 0.13, m, rng, r, true);
+      if (m === 'angry') {                               // little zigzag zaps
+        g.save(); g.lineWidth = lw * 0.8;
+        for (const [zx, zy, za] of [[0.2, -1.0, -0.4], [1.15, -0.85, 0.5], [-0.6, -0.55, -0.9]]) {
+          if (Math.sin(tt * 7 + zx * 5) < 0) continue;
+          const x = hx + zx * r, y = hy + zy * r, s = r * 0.13, ca = Math.cos(za), sa = Math.sin(za);
+          const Z = [[0, 0], [0.8, 0.5], [0.3, 1.0], [1.1, 1.6]].map(([a, b]) => [x + (a * ca - b * sa) * s, y + (a * sa + b * ca) * s]);
+          poly(g, Z);
+        }
+        g.restore();
+      }
+      break;
+    }
+    case 'ray': {                                        // Flappray: a big flappy stingray, seen from above, with a smiley face
+      const fl = Math.sin(tt * 2.6), span = r * (0.92 + 0.12 * fl), tipX = -r * (0.12 + 0.08 * fl);
+      const tail = wavyPts(-r * 0.7, 0, Math.PI, r * 1.5, r * 0.12, 1.1, -tt * 4, true);   // long thin tail
+      g.save(); g.lineWidth = lw * 1.2; poly(g, tail); g.restore();
+      const e = tail[tail.length - 6], q = tail[tail.length - 8], d = Math.atan2(e[1] - q[1], e[0] - q[0]);   // little barb near the end
+      g.beginPath(); g.moveTo(e[0] + Math.cos(d + 1.9) * r * 0.08, e[1] + Math.sin(d + 1.9) * r * 0.08); g.lineTo(e[0] + Math.cos(d) * r * 0.2, e[1] + Math.sin(d) * r * 0.2);
+      g.lineTo(e[0] + Math.cos(d - 1.9) * r * 0.08, e[1] + Math.sin(d - 1.9) * r * 0.08); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(r * 0.95, 0);                 // wide wings
+      g.bezierCurveTo(r * 0.9, -span * 0.55, r * 0.35, -span * 0.95, tipX, -span);
+      g.bezierCurveTo(-r * 0.35, -span * 0.75, -r * 0.6, -span * 0.25, -r * 0.78, 0);
+      g.bezierCurveTo(-r * 0.6, span * 0.25, -r * 0.35, span * 0.75, tipX, span);
+      g.bezierCurveTo(r * 0.35, span * 0.95, r * 0.9, span * 0.55, r * 0.95, 0);
+      g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      g.save(); g.lineWidth = lw * 0.6;                     // a soft ridge down the middle and a few spots on the wings
+      g.beginPath(); g.moveTo(-r * 0.7, 0); g.quadraticCurveTo(-r * 0.1, r * 0.03, r * 0.15, 0); g.stroke();
+      for (const [sx, sy, sr] of [[-0.2, -0.5, 0.07], [0.05, -0.7, 0.05], [-0.2, 0.5, 0.07], [0.05, 0.7, 0.05], [-0.45, -0.25, 0.04], [-0.45, 0.25, 0.04]]) { g.beginPath(); g.arc(sx * r, sy * r, sr * r, 0, TAU); g.stroke(); }
+      g.restore();
+      face2(g, r * 0.45, 0, r * 0.2, m, rng);
+      g.lineWidth = lw * 0.6; blush(g, r * 0.12, r * 0.18, r * 0.08, rng); blush(g, r * 0.78, r * 0.18, r * 0.08, rng);
+      break;
+    }
+
+    case 'angler': {                                     // Glowgulp: a round anglerfish with a glowy lure and a big toothy grin
+      const w = Math.sin(tt * 6) * r * 0.1;
+      g.beginPath(); g.moveTo(-r * 0.85, 0); g.lineTo(-r * 1.4, -r * 0.45 + w); g.quadraticCurveTo(-r * 1.25, w, -r * 1.4, r * 0.45 + w); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      blob(g, 0, 0, r, r * 0.86, rng);
+      g.beginPath(); g.moveTo(r * 0.98, -r * 0.05); g.quadraticCurveTo(r * 0.85, r * 0.6, r * 0.22, r * 0.45); g.stroke();   // big grin
+      g.beginPath();
+      for (const u of [0.15, 0.38, 0.6, 0.82]) { const x = r * (0.98 - u * 0.76), y = r * (-0.05 + u * 0.5 + Math.sin(u * Math.PI) * 0.12);
+        g.moveTo(x - r * 0.05, y + r * 0.02); g.lineTo(x, y - r * 0.12); g.lineTo(x + r * 0.05, y + r * 0.02); }
+      g.fillStyle = '#fff'; g.fill(); g.stroke();
+      const bob = Math.sin(tt * 2.5) * r * 0.07, bx = r * 1.05, by = -r * 1.2 + bob;
+      g.beginPath(); g.moveTo(r * 0.15, -r * 0.82); g.quadraticCurveTo(r * 0.55, -r * 1.65, bx, by); g.stroke();
+      g.beginPath(); g.arc(bx, by + r * 0.1, r * 0.12, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      g.save(); g.lineWidth = lw * 0.6; const tw = 0.6 + 0.4 * Math.sin(tt * 5);
+      for (let q = 0; q < 6; q++) { const a = q * Math.PI / 3; g.beginPath(); g.moveTo(bx + Math.cos(a) * r * 0.18, by + r * 0.1 + Math.sin(a) * r * 0.18); g.lineTo(bx + Math.cos(a) * r * (0.18 + 0.1 * tw), by + r * 0.1 + Math.sin(a) * r * (0.18 + 0.1 * tw)); g.stroke(); }
+      g.restore();
+      sideFace(g, r * 0.42, -r * 0.3, r * 0.12, m, rng, r, true);
+      break;
+    }
+    case 'lion': {                                       // Frillfin: a lionfish with a big fan of frilly spines and stripes
+      const w = Math.sin(tt * 5) * r * 0.06;
+      const fan = (pts) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke(); };
+      const top = []; for (let i = 0; i <= 7; i++) { const u = i / 7, x = r * (0.45 - u * 1.1), L = r * (0.75 + 0.25 * Math.sin(u * Math.PI)), a = -Math.PI / 2 - 0.35 - u * 0.5 + Math.sin(tt * 3 + i) * 0.05;
+        top.push([x, -r * 0.5, x + Math.cos(a) * L, -r * 0.5 + Math.sin(a) * L]); }
+      g.beginPath(); g.moveTo(top[0][0], top[0][1]);                    // membrane between the spines, scalloped
+      top.forEach((s, i) => { if (i) { const p = top[i - 1]; g.quadraticCurveTo((p[2] + s[2]) / 2 + r * 0.05, (p[3] + s[3]) / 2 + r * 0.22, s[2], s[3]); } else g.lineTo(s[2], s[3]); });
+      g.lineTo(top[7][0], top[7][1]); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      g.save(); g.lineWidth = lw * 0.7; top.forEach(s => { g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); g.stroke(); }); g.restore();
+      fan([[-r * 0.3, r * 0.5], [-r * 0.65, r * 1.05], [-r * 0.85, r * 0.45]]);    // bottom fin
+      fan([[-r * 0.95, 0], [-r * 1.55, -r * 0.5 + w], [-r * 1.45, w], [-r * 1.55, r * 0.5 + w]]);   // tail
+      blob(g, 0, 0, r * 1.05, r * 0.66, rng);
+      g.save(); g.lineWidth = lw * 0.6;
+      for (const sx of [-0.65, -0.3, 0.05, 0.38]) { g.beginPath(); g.moveTo(sx * r, -r * 0.6); g.quadraticCurveTo(sx * r + r * 0.12, 0, sx * r, r * 0.6); g.stroke(); }
+      g.restore();
+      sideFace(g, r * 0.62, -r * 0.18, r * 0.11, m, rng, r);
+      break;
+    }
+    case 'sun': {                                        // Sunbop: a big round sunfish with tall flappy fins top and bottom
+      const fl = Math.sin(tt * 2.4) * r * 0.25;
+      const fin = s => { g.beginPath(); g.moveTo(-r * 0.05, s * r * 0.7); g.quadraticCurveTo(-r * 0.2 + fl * 0.3, s * r * 1.55, -r * 0.55 + fl, s * r * 1.5); g.quadraticCurveTo(-r * 0.6, s * r * 1.0, -r * 0.6, s * r * 0.55); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke(); };
+      fin(-1); fin(1);
+      blob(g, 0, 0, r * 0.95, r * 0.88, rng);
+      g.beginPath(); for (let i = 0; i < 4; i++) { const y0 = -r * 0.5 + i * r * 0.25; g.moveTo(-r * 0.88, y0); g.quadraticCurveTo(-r * 1.08, y0 + r * 0.125, -r * 0.88, y0 + r * 0.25); } g.stroke();   // frilly back edge
+      sideFace(g, r * 0.48, -r * 0.2, r * 0.12, m, rng, r);
+      break;
+    }
+    case 'hammer': {                                     // Hammy: a hammerhead shark seen from above, eyes on the ends of its hammer
+      const w = Math.sin(tt * 4), tail = wavyPts(-r * 0.9, 0, Math.PI, r * 0.7, r * 0.12, 0.8, -tt * 5, true), te = tail[tail.length - 1];
+      tubeOutline(g, tail, u => r * (0.16 * (1 - u) + 0.05));
+      g.beginPath(); g.moveTo(te[0], te[1]); g.lineTo(te[0] - r * 0.35, te[1] - r * 0.35); g.quadraticCurveTo(te[0] - r * 0.15, te[1], te[0] - r * 0.25, te[1] + r * 0.3); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(r * 0.2, s * r * 0.3); g.quadraticCurveTo(-r * 0.1, s * r * (0.95 + w * 0.08), -r * 0.35, s * r * 0.9); g.quadraticCurveTo(-r * 0.2, s * r * 0.45, -r * 0.2, s * r * 0.3); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke(); }   // side fins
+      blob(g, -r * 0.1, 0, r * 0.95, r * 0.42, rng);       // body
+      rrect(g, r * 0.6, -r * 0.82, r * 0.42, r * 1.64, r * 0.2); g.fillStyle = '#fff'; g.fill(); g.stroke();   // the hammer
+      for (const s of [-1, 1]) { eye(g, r * 0.83, s * r * 0.64, r * 0.09);
+        if (m === 'angry') line(g, r * 0.68, s * r * 0.48, r * 0.98, s * r * 0.55, rng, 0.03); }
+      if (m === 'scared') tear(g, r * 0.62, -r * 0.42, r * 0.07);
+      g.beginPath(); if (m === 'angry') { g.moveTo(r * 0.9, -r * 0.1); g.quadraticCurveTo(r * 0.82, 0, r * 0.9, r * 0.1); } else { g.moveTo(r * 0.78, -r * 0.12); g.quadraticCurveTo(r * 0.92, 0, r * 0.78, r * 0.12); } g.stroke();
+      g.lineWidth = lw * 0.6; blush(g, r * 0.7, -r * 0.35, r * 0.07, rng); blush(g, r * 0.7, r * 0.35, r * 0.07, rng);
+      break;
+    }
+
+    case 'sponge': {                                     // Spongelet: a squishy holey vase that gently breathes
+      const br = 1 + Math.sin(tt * 1.6) * 0.04;
+      g.save(); g.scale(br, 1 / br);
+      g.beginPath(); g.moveTo(-r * 0.45, r * 0.85);
+      g.bezierCurveTo(-r * 0.75, r * 0.3, -r * 0.95, -r * 0.4, -r * 0.7, -r * 0.8);
+      g.quadraticCurveTo(0, -r * 1.0, r * 0.7, -r * 0.8);
+      g.bezierCurveTo(r * 0.95, -r * 0.4, r * 0.75, r * 0.3, r * 0.45, r * 0.85);
+      g.quadraticCurveTo(0, r * 1.0, -r * 0.45, r * 0.85); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(0, -r * 0.8, r * 0.6, r * 0.14, 0, 0, TAU); g.stroke();   // the opening at the top
+      g.save(); g.lineWidth = lw * 0.65;
+      for (const [hx, hy, hr] of [[-0.55, -0.35, 0.09], [0.6, -0.4, 0.08], [-0.6, 0.35, 0.07], [0.55, 0.3, 0.09], [-0.25, 0.65, 0.06], [0.25, 0.68, 0.07]]) { g.beginPath(); g.arc(hx * r, hy * r, hr * r, 0, TAU); g.stroke(); }
+      g.restore(); g.restore();
+      face2(g, 0, -r * 0.1, r * 0.24, m, rng);
+      g.lineWidth = lw * 0.6; blush(g, -r * 0.38, r * 0.18, r * 0.09, rng); blush(g, r * 0.38, r * 0.18, r * 0.09, rng);
+      break;
+    }
+    case 'comb': {                                       // Glimmerjel: an egg-shaped comb jelly with shimmery rows and two long feelers
+      for (const s of [-1, 1]) wavy(g, s * r * 0.25, r * 0.7, Math.PI / 2 + s * 0.35, r * 1.3, r * 0.15, 1.6, tt * 4 + s, true);
+      blob(g, 0, 0, r * 0.78, r * 1.0, rng);
+      g.save(); g.lineWidth = lw * 0.7;
+      for (const k of [-0.55, -0.2, 0.2, 0.55]) for (let j = 0; j < 7; j++) {   // rows of little combs that shimmer one after another
+        const u = -0.75 + j * 0.25, x = k * r * Math.sqrt(1 - u * u) * 1.05, y = u * r;
+        if (Math.sin(tt * 8 - j * 0.9 + k * 3) < -0.3) continue;
+        g.beginPath(); g.moveTo(x - r * 0.07, y); g.lineTo(x + r * 0.07, y); g.stroke(); }
+      g.restore();
+      face2(g, 0, -r * 0.05, r * 0.22, m, rng);
+      break;
+    }
+    case 'rotifer': {                                    // Whirlie: a tiny cup with two spinning wheels of hairs on top
+      g.beginPath(); g.moveTo(-r * 0.12, r * 0.75); g.lineTo(-r * 0.25, r * 1.15); g.moveTo(r * 0.12, r * 0.75); g.lineTo(r * 0.25, r * 1.15); g.stroke();   // little forked foot
+      g.beginPath(); g.moveTo(-r * 0.7, -r * 0.35); g.bezierCurveTo(-r * 0.75, r * 0.4, -r * 0.3, r * 0.85, 0, r * 0.85);
+      g.bezierCurveTo(r * 0.3, r * 0.85, r * 0.75, r * 0.4, r * 0.7, -r * 0.35); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      for (const s of [-1, 1]) {                         // the two wheels
+        const cx = s * r * 0.42, cy = -r * 0.55, wr = r * 0.34;
+        g.beginPath(); g.arc(cx, cy, wr, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.stroke();
+        g.save(); g.lineWidth = lw * 0.6;
+        for (let q = 0; q < 10; q++) { const a = q / 10 * TAU + tt * 6 * s; g.beginPath(); g.moveTo(cx + Math.cos(a) * wr, cy + Math.sin(a) * wr); g.lineTo(cx + Math.cos(a + 0.35) * wr * 1.35, cy + Math.sin(a + 0.35) * wr * 1.35); g.stroke(); }
+        g.restore();
+      }
+      face2(g, 0, r * 0.15, r * 0.22, m, rng);
+      break;
+    }
+    case 'flatworm': {                                   // Flatty: a flat, ruffly ribbon with pointy ear-flaps and cross-eyed charm
+      const n = 28, top = [], bot = [];
+      for (let i = 0; i <= n; i++) { const u = i / n, x = -r * 1.5 + u * r * 2.6, w = r * (0.08 + 0.4 * Math.sin(Math.min(1, u * 1.8) * Math.PI / 2));
+        const y = Math.sin(u * 2.5 * Math.PI - tt * 5) * r * 0.12 * (1 - u), rf = Math.sin(u * 22 - tt * 6) * r * 0.04;
+        top.push([x, y - w - rf]); bot.push([x, y + w + rf]); }
+      const hx = r * 1.1, P = top.concat([[hx + r * 0.2, -r * 0.62], [hx + r * 0.42, -r * 0.2], [hx + r * 0.42, r * 0.2], [hx + r * 0.2, r * 0.62]], bot.reverse());   // rounded head with pointy ear-flaps
+      g.beginPath(); g.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length - 1; i++) g.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2);
+      g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      face2(g, r * 1.05, -r * 0.02, r * 0.2, m, rng);
+      break;
+    }
+    case 'snail': {                                      // Snaily: a sea snail with a swirly shell and two little feelers
+      const sl = Math.sin(tt * 2) * r * 0.05;
+      g.beginPath(); g.moveTo(-r * 1.0, r * 0.62); g.quadraticCurveTo(-r * 0.2, r * 0.48, r * 0.55, r * 0.5);   // soft foot
+      g.quadraticCurveTo(r * 1.05 + sl, r * 0.45, r * 1.0 + sl, r * 0.05); g.quadraticCurveTo(r * 0.95, -r * 0.35, r * 0.6, -r * 0.3);
+      g.lineTo(r * 0.3, r * 0.3); g.quadraticCurveTo(-r * 0.6, r * 0.38, -r * 1.0, r * 0.62); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+      for (const s of [0, 1]) { const bx = r * (0.78 + s * 0.12), by = -r * 0.28; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + r * 0.05, by - r * 0.3, bx + r * (0.12 + s * 0.12) + sl, by - r * 0.48); g.stroke();
+        g.beginPath(); g.arc(bx + r * (0.12 + s * 0.12) + sl, by - r * 0.5, r * 0.05, 0, TAU); g.fillStyle = INK; g.fill(); }
+      blob(g, -r * 0.15, -r * 0.12, r * 0.68, r * 0.62, rng);   // shell
+      g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 3.2 * Math.PI, rr = r * 0.55 * (1 - i / 66); const x = -r * 0.15 + Math.cos(a + 0.5) * rr, y = -r * 0.12 + Math.sin(a + 0.5) * rr * 0.9; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+      sideFace(g, r * 0.78, r * 0.08, r * 0.08, m, rng, r);
+      break;
+    }
+    case 'shrimp': {                                     // Shrimplet: a curled-up shrimp with a fan tail, long feelers and pitter-patter legs
+      const cen = [], n = 18, C0 = [-r * 0.05, r * 0.05], R0 = r * 0.62;
+      for (let i = 0; i <= n; i++) { const u = i / n, a = Math.PI * (0.62 + u * 1.3), k = 1 - (1 - u) * 0.25;   // tail tucked under at the back, head up front
+        cen.push([C0[0] + Math.cos(a) * R0 * k, C0[1] + Math.sin(a) * R0 * k]); }
+      const wAt = u => r * (0.1 + 0.26 * Math.sin(Math.min(1, u * 1.2) * Math.PI / 2));
+      g.save(); g.lineWidth = lw * 0.8;                    // legs, dangling towards the inside of the curl
+      for (let j = 0; j < 5; j++) { const p = cen[7 + j * 2], dx = C0[0] - p[0], dy = C0[1] - p[1], d = Math.hypot(dx, dy), lift = Math.sin(tt * 10 + j) * 0.12;
+        const w = wAt((7 + j * 2) / n); g.beginPath(); g.moveTo(p[0] + dx / d * w, p[1] + dy / d * w); g.lineTo(p[0] + dx / d * (w + r * 0.28) + Math.cos(lift) * 0, p[1] + dy / d * (w + r * 0.28) + lift * r); g.stroke(); }
+      g.restore();
+      const tl = cen[0], tw = Math.sin(tt * 4) * 0.15;       // fan tail
+      g.save(); g.translate(tl[0], tl[1]); g.rotate(Math.PI * 0.62 + Math.PI / 2 + tw);
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(-r * 0.32, r * 0.3); g.quadraticCurveTo(0, r * 0.42, r * 0.32, r * 0.3); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.restore();
+      tubeOutline(g, cen, wAt);
+      g.save(); g.lineWidth = lw * 0.6;                    // shell segments
+      for (let j = 3; j < n - 4; j += 2) { const a0 = cen[j - 1], a1 = cen[j + 1], an = Math.atan2(a1[1] - a0[1], a1[0] - a0[0]), w = wAt(j / n) * 0.9;
+        line(g, cen[j][0] - Math.sin(an) * w, cen[j][1] + Math.cos(an) * w, cen[j][0] + Math.sin(an) * w, cen[j][1] - Math.cos(an) * w, rng, 0.05); }
+      g.restore();
+      const hd = cen[n], hx = hd[0] + r * 0.12, hy = hd[1] + r * 0.05;
+      blob(g, hx, hy, r * 0.4, r * 0.34, rng);              // round head
+      for (const k of [0, 1]) { g.beginPath(); g.moveTo(hx + r * 0.3, hy - r * 0.2); g.quadraticCurveTo(hx + r * 0.9, hy - r * (0.75 + k * 0.25), hx + r * (1.25 - k * 0.25), hy - r * (0.2 - k * 0.35) + Math.sin(tt * 3 + k) * r * 0.06); g.stroke(); }
+      sideFace(g, hx + r * 0.1, hy - r * 0.08, r * 0.08, m, rng, r);
+      break;
+    }
+  }
+  g.restore();
+}
+function drawCreature(g, c, rng, lw, t) {
+  const K = TYPES[c.level].kind;
+  if (typeof K === 'string') drawNew(g, { ...c, kind:K }, rng, lw, t);
+  else {
+  g.save(); g.translate(c.x, c.y); g.scale(c.face, 1);
+  g.rotate(clamp(c.vy / 250, -0.4, 0.4) * c.face);
+  g.lineWidth = lw; g.strokeStyle = INK;
+  const r = c.r, m = c.mood, tt = t + c.phase;
+  switch (K) {
     case 1:
       blob(g, 0, 0, r, r * 0.92, rng);
       face2(g, r * 0.2, -r * 0.05, r * 0.33, m, rng);
@@ -944,6 +1295,8 @@ function drawCreature(g, c, rng, lw, t) {
     }
   }
   g.restore();
+  }
+  const r = c.r;
   if (c.alert > 0) {
     g.save(); g.fillStyle = INK; g.textAlign = 'center';
     g.font = `700 ${Math.max(r * 1.2, 22)}px ${FONT}`;
@@ -1016,7 +1369,7 @@ const stick = { id:null, ox:0, oy:0, mx:0, my:0 };
 const keys = new Set();
 
 function baseScale() { return clamp(Math.min(W, H) / 380, 0.8, 2.6); }
-function targetScale() { return baseScale() / (1 + (player.size - 1) * 0.16) / (player.eyes2 ? 1.35 : player.eyes ? 1.15 : 1); }   // Big / Keen Eyes see further
+function targetScale() { return baseScale() * (16 / 12) * Math.pow(playerR(player.size) / 12, -0.45) / (player.eyes2 ? 1.35 : player.eyes ? 1.15 : 1); }   // Big / Keen Eyes see further
 function viewRadius() { return Math.hypot(W, H) / 2 / cam.s; }
 // The pond holds fewer creatures as you grow, exactly the food that was taken out, so enemy numbers stay the same
 function targetCount() { const vr = viewRadius(); return Math.max(15, Math.round(clamp(Math.round(Math.PI * (1.6 * vr) ** 2 / 16000), 30, 110) * foodRatio())); }
@@ -1026,8 +1379,9 @@ function foodRatio() { return spawnWeights(foodMult()).sum / spawnWeights(1).sum
 function spawnWeights(fm) {
   const L = sizeTier(player.size), w = []; let sum = 0;
   for (let l = 1; l <= MAXT; l++) {
-    const d = l - L;
-    const v = d <= -2 ? 0.6 : d === -1 ? 1.6 : d === 0 ? 3.5 : d === 1 ? 1.3 : d === 2 ? 0.45 : 0.15;
+    const d = tierLv(l) - tierLv(L);                 // in sizes, not list positions
+    let v = d <= -2 ? 0.6 : d < 0 ? 1.6 : d === 0 ? 3.5 : d <= 1 ? 1.3 : d <= 2 ? 0.45 : 0.15;
+    if (d !== 0) v *= 0.5;                          // a creature every half size: each spawns half as often (your own size stays the main snack)
     w[l] = d > 0 ? v * DIFF.threats : v * fm; sum += w[l];
   }
   return { w, sum };
@@ -1055,11 +1409,14 @@ function ensureThreats(dt) {
   dangerT -= dt; if (dangerT > 0) return; dangerT = 1;
   const L = sizeTier(player.size); if (state !== 'play' || L >= MAXT) return;
   let n = 0; for (const c of creatures) if (c.level > L) n++;
-  if (n < DIFF.minThreats) spawnCreature(false, Math.min(MAXT, L + (L + 2 <= MAXT && Math.random() < 0.25 ? 2 : 1)));
+  if (n < DIFF.minThreats) {                         // 75% up to one size bigger, 25% one to two sizes bigger
+    const up = Math.random() < 0.25 ? 3 + (Math.random() < 0.5 ? 1 : 0) : 1 + (Math.random() < 0.5 ? 1 : 0);
+    spawnCreature(false, Math.min(MAXT, L + up));
+  }
 }
 
 function resetGame() {
-  player = { x:0, y:0, vx:0, vy:0, r:PLAYER_R[1], level:1, size:1, xp:0, health:100, tail:false, teeth:false, scales:false, wideTail:false, finTail:false, eyes:false, eyes2:false, glow:false, glow2:false, spines:false, spines2:false, gills:false, gills2:false, puffT:0, jaw:false, shell:false, camo:false, camo2:false, fins:false, fins2:false, body:false, body2:false, body3:false, trail:[],
+  player = { x:0, y:0, vx:0, vy:0, r:playerR(START_SIZE), level:1, size:START_SIZE, xp:0, health:100, tail:false, teeth:false, scales:false, wideTail:false, finTail:false, eyes:false, eyes2:false, glow:false, glow2:false, spines:false, spines2:false, gills:false, gills2:false, puffT:0, jaw:false, shell:false, camo:false, camo2:false, fins:false, fins2:false, body:false, body2:false, body3:false, trail:[],
     t:0, score:0, comboN:0, comboT:0, newBest:false, frenzy:0, locked:false, bonus:0,
     inv:0, chomp:0, heading:0, speed:0, tailPhase:0, mouthOpen:false, hurt:false, maxed:false };
   creatures = []; particles = []; toasts = []; nextId = 2; eaten = 0; shake = 0;
@@ -1130,7 +1487,7 @@ window.addEventListener('pagehide', () => { if (player && state !== 'start') sav
 // Returns true if the creature got eaten (Jaw biting back), so the caller can remove it
 function hurt(c) {
   const armour = (player.shell ? 0.35 : player.scales ? 0.6 : 1) * (player.spines2 ? 0.8 : 1);
-  const share = (14 + 8 * (c.level - sizeTier(player.size))) / 100;   // ~15% of the bar from one size up on Normal
+  const share = (14 + 8 * (tierLv(c.level) - tierLv(sizeTier(player.size)))) / 100;   // ~15% of the bar from one size up on Normal
   const bar = 100 + (maxHP(player) - 100) * 0.6;    // scaled bites: Wiggly Body's extra health only counts for 60%
   const dmg = share * bar * DIFF.dmg * armour;
   player.health -= dmg; player.inv = 1.1; shake = 0.3;
@@ -1145,7 +1502,7 @@ function hurt(c) {
   addText(player.x, player.y - player.r - 6, player.shell ? 'clank!' : player.scales ? 'clink!' : 'ouch!', 24);
   if (player.health <= 0) { player.health = 0; die(); return false; }
   // Jaw bites back at creatures one size bigger: three chomps and it's lunch
-  if (player.jaw && c.level === sizeTier(player.size) + 1) {
+  if (player.jaw && tierLv(c.level) - tierLv(sizeTier(player.size)) <= 1) {   // up to one size bigger
     c.hp = (c.hp ?? 3) - 1; c.hurtT = 0.5;
     c.vx -= dx / d * 300; c.vy -= dy / d * 300;
     addText(c.x, c.y - c.r - 4, 'chomp!', 20); payback(c);
@@ -1242,14 +1599,15 @@ function updateCreatures(dt) {
     const c = creatures[i], T = TYPES[c.level];
     const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1;
     const threat = c.level > sizeTier(p.size), camo = p.camo2 ? 0.35 : p.camo ? 0.6 : 1, glowK = p.glow2 ? 0.3 : p.glow ? 0.55 : 1;   // glowing: snacks are less scared
-    // contact distance: the Snapfish is long, so measure to a line along its body rather than its centre
+    // contact distance: long creatures (Snapfish, Zappeel, Hammy), so measure to a line along its body rather than its centre
     let dc = d, cr = c.r;
-    if (c.level === 9) { const ax = c.x - c.r * 1.2 * c.face, bx = c.x + c.r * 1.6 * c.face;
-      const t = clamp((p.x - ax) / (bx - ax), 0, 1); dc = Math.hypot(p.x - (ax + (bx - ax) * t), p.y - c.y); cr = c.r * 0.5; }
+    const LG = LONG[T.kind];
+    if (LG) { const ax = c.x - c.r * LG[0] * c.face, bx = c.x + c.r * LG[1] * c.face;
+      const t = clamp((p.x - ax) / (bx - ax), 0, 1); dc = Math.hypot(p.x - (ax + (bx - ax) * t), p.y - c.y); cr = c.r * LG[2]; }
     c.hurtT = Math.max(0, (c.hurtT || 0) - dt);
     c.tired = Math.max(0, c.tired - dt); c.alert = Math.max(0, c.alert - dt * 1.3);
     let tx, ty;
-    if (playing && threat && d < (230 + c.level * 25) * DIFF.sight * camo && c.tired <= 0) {
+    if (playing && threat && d < (230 + tierLv(c.level) * 22) * DIFF.sight * camo && c.tired <= 0) {
       if (!c.chasing) { c.chasing = true; c.alert = 1; }
       c.chaseT += dt; if (c.chaseT > 4.5) { c.tired = 3; c.chaseT = 0; }
       tx = dx / d * T.chase * DIFF.chase; ty = dy / d * T.chase * DIFF.chase; c.mood = 'angry';
